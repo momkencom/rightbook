@@ -45,7 +45,9 @@ export async function createBankAccount(input: {
 }) {
   return db.transaction(async (tx) => {
     const company = await assertMember(tx, input.companyId, input.actorUserId);
-    if (input.currency !== company.baseCurrency) throw new Error("Foreign-currency bank accounts require exchange-rate accounting, which is not enabled yet.");\n    if (!input.name.trim()) throw new Error("Bank account name is required.");\n    units(input.openingBalance ?? "0.0000");
+    if (input.currency !== company.baseCurrency) throw new Error("Foreign-currency bank accounts require exchange-rate accounting, which is not enabled yet.");
+    if (!input.name.trim()) throw new Error("Bank account name is required.");
+    units(input.openingBalance ?? "0.0000");
     if (input.accountNumberLast4 && !/^\d{4}$/.test(input.accountNumberLast4)) throw new Error("Account number suffix must contain exactly four digits.");
     const [ledgerAccount] = await tx.select({ id: accounts.id, type: accounts.type }).from(accounts).where(and(
       eq(accounts.id, input.ledgerAccountId), eq(accounts.companyId, input.companyId)));
