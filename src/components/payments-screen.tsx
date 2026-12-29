@@ -101,7 +101,7 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
       })});
       const result=await posted.json();
       if(!posted.ok)throw new Error("تم إنشاء المسودة ولكن تعذر ترحيلها: "+(result.error??"خطأ غير معروف"));
-      setPaymentNumber((isReceipt?"RC-":"VP-")+Date.now().toString().slice(-8));
+      setPaymentNumber("");
       await loadCompanyData(companyId);
     }catch(cause){setError(cause instanceof Error?cause.message:"تعذر تسجيل الدفعة.");}
     finally{setSaving(false);}
