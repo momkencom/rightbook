@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildPurchaseBillJournalLines, buildSalesInvoiceJournalLines } from "./posting";
+import { buildPurchaseBillJournalLines, buildSalesInvoiceJournalLines } from "./posting-lines";
 
 test("sales invoice posting debits receivables and credits income and output tax", () => {
   const lines = buildSalesInvoiceJournalLines({
