@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
   accountingPeriods, accounts, companies, organizationMembers, organizations, users,
@@ -35,7 +36,7 @@ async function main() {
   const organizationSlug = slugify(organizationName);
 
   const result = await db.transaction(async (tx) => {
-    const [existing] = await tx.select({ id: users.id }).from(users).where((await import("drizzle-orm")).eq(users.email, email)).limit(1);
+    const [existing] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
     if (existing) throw new Error("A user with this email already exists; bootstrap is a one-time operation.");
     const [organization] = await tx.insert(organizations).values({
       name: organizationName, slug: organizationSlug,
