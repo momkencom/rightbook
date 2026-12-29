@@ -1,6 +1,7 @@
 type AgingInput = {
   id: string;
   partyId: string;
+  partyName?: string;
   documentNumber: string;
   dueDate: Date | string;
   total: string;
