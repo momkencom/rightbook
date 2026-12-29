@@ -22,19 +22,26 @@ test("vendor statements reduce the payable balance when payments are made", () =
     { id: "p1", number: "PAY-001", date: "2026-03-05", kind: "payment", amount: "30.0000" },
   ], { startDate: "2026-03-01", endDate: "2026-03-31", direction: "payable" });
 
+  assert.equal(result.rows[0].credit, "80.0000");
   assert.equal(result.rows[0].balance, "80.0000");
+  assert.equal(result.rows[1].debit, "30.0000");
   assert.equal(result.rows[1].balance, "50.0000");
   assert.equal(result.closingBalance, "50.0000");
 });
 
-test("statements reject invalid ranges, malformed amounts and negative balances", () => {
+test("statements reject invalid ranges and malformed amounts", () => {
   assert.throws(() => buildPartyStatement([], {
     startDate: "2026-04-02", endDate: "2026-04-01", direction: "receivable",
   }), /start date/);
   assert.throws(() => buildPartyStatement([
     { id: "x", number: "X", date: "2026-04-01", kind: "invoice", amount: "1.00000" },
   ], { startDate: "2026-04-01", endDate: "2026-04-30", direction: "receivable" }), /amount/);
-  assert.throws(() => buildPartyStatement([
-    { id: "p", number: "P", date: "2026-04-01", kind: "payment", amount: "1.0000" },
-  ], { startDate: "2026-04-01", endDate: "2026-04-30", direction: "receivable" }), /negative/);
+});
+
+test("customer overpayments remain visible as a credit balance", () => {
+  const result = buildPartyStatement([
+    { id: "p", number: "REC-001", date: "2026-04-01", kind: "payment", amount: "12.5000" },
+  ], { startDate: "2026-04-01", endDate: "2026-04-30", direction: "receivable" });
+  assert.equal(result.closingBalance, "-12.5000");
+  assert.equal(result.totalCredits, "12.5000");
 });
