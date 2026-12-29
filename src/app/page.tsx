@@ -21,6 +21,7 @@ const navigation = [
   { label: "المحاسبة العامة", icon: BookOpen, href: "/accounting" },
   { label: "التقارير", icon: ChartNoAxesCombined, href: "/reports" },
   { label: "أعضاء المؤسسة", icon: Settings2, href: "/settings/members" },
+  { label: "سجل التدقيق", icon: FileText, href: "/audit-log" },
 ];
 
 const transactions = [
