@@ -3,7 +3,7 @@ import { db } from "@/db";
 import {
   accountingPeriods, accounts, companies, organizationMembers, organizations, users,
 } from "@/db/schema";
-import { hashPassword } from "@/lib/auth/session";
+import { hashPassword } from "@/lib/auth/password";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
