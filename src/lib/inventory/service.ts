@@ -2,8 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
-  auditEvents, companies, inventoryBalances, inventoryMovements, items,
-  organizationMembers, warehouses,
+  auditEvents, inventoryBalances, inventoryMovements, items, warehouses,
 } from "@/db/schema";
 import { applyInventoryMovement, type InventoryBalance } from "./valuation";
 
