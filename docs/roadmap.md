@@ -25,6 +25,7 @@
 - [x] Transactional invoice and bill posting to receivables, payables, income, expense and tax ledger accounts
 - [x] Customer receipts and vendor payments with exact allocations, over-allocation prevention and transactional ledger posting
 - [x] Receivables and payables aging reports by currency (current, 1–30, 31–60, 61–90, over 90 days)
+- [x] Customer and vendor statements with opening/running/closing balances, currency separation and exact four-decimal arithmetic
 
 ## Batch 4 — Banking and inventory
 - [x] Base-currency bank accounts, idempotent statement-row imports, journal matching and exact statement reconciliation
