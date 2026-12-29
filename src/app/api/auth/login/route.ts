@@ -4,9 +4,9 @@ import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import {
-  checkLoginThrottle, clearLoginThrottle, createSession, recordFailedLogin,
-  SESSION_COOKIE, SESSION_TTL_MS, verifyPassword,
+  checkLoginThrottle, clearLoginThrottle, createSession, recordFailedLogin, SESSION_COOKIE,
 } from "@/lib/auth/session";
+import { verifyPassword } from "@/lib/auth/password";
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
