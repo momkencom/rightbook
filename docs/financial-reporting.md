@@ -18,6 +18,10 @@ The balance sheet presents asset, liability and equity balances through the sele
 
 Aging reports include issued/partially-paid invoices and recorded/partially-paid bills with outstanding balances. Buckets are current, 1–30, 31–60, 61–90 and over 90 days past due. Results are separated by currency; amounts in different currencies are never summed together.
 
+## Customer and vendor statements
+
+Authenticated customer and vendor statement endpoints and Arabic workspaces are available. Statements are company- and party-scoped, require sales.read or purchasing.read, and are filtered to one currency. They include issued/recorded, partially paid and paid documents plus posted receipts/payments through the selected end date. The opening balance includes all earlier posted activity; period rows show debit, credit and running balance. Customer receipts and vendor payments are shown at their posted amount, including unapplied amounts, so a credit/prepayment balance remains visible.
+
 ## Important limitations
 
 These are service-layer reporting calculations, not yet authenticated HTTP endpoints or finished report screens. No exchange-rate conversion, foreign-currency consolidation, cash-flow statement, or accounting-period closing/retained-earnings process is implied. Reports must be reviewed against a configured chart of accounts and live database before operational use.
