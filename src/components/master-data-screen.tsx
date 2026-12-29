@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { Plus, RefreshCw, Search } from "lucide-react";
 
 type Company = { id: string; name: string; baseCurrency: string };
