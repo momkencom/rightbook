@@ -15,7 +15,7 @@
     "db": "drizzle-kit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "bootstrap:owner": "tsx scripts/bootstrap-owner.ts"
+    "bootstrap:owner": "node --env-file=.env.local --import tsx scripts/bootstrap-owner.ts"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.0.0",
