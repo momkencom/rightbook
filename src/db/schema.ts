@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { check, foreignKey, index, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 
 export const organizations = pgTable("organizations", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -45,6 +45,7 @@ export const accounts = pgTable("accounts", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
   uniqueIndex("accounts_company_code_uq").on(table.companyId, table.code),
+  uniqueIndex("accounts_id_company_uq").on(table.id, table.companyId),
   index("accounts_company_type_idx").on(table.companyId, table.type),
   check("accounts_type_check", sql`${table.type} in ('asset','liability','equity','income','expense')`),
   check("accounts_normal_balance_check", sql`${table.normalBalance} in ('debit','credit')`),
@@ -77,6 +78,7 @@ export const journalEntries = pgTable("journal_entries", {
   postedAt: timestamp("posted_at", { withTimezone: true }),
 }, (table) => [
   uniqueIndex("journal_entries_company_number_uq").on(table.companyId, table.entryNumber),
+  uniqueIndex("journal_entries_id_company_uq").on(table.id, table.companyId),
   index("journal_entries_company_date_idx").on(table.companyId, table.entryDate),
   check("journal_entries_status_check", sql`${table.status} in ('draft','posted','void')`),
 ]);
@@ -96,6 +98,302 @@ export const journalLines = pgTable("journal_lines", {
   check("journal_lines_one_side_check", sql`not (${table.debit} > 0 and ${table.credit} > 0)`),
 ]);
 
+export const customers = pgTable("customers", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 40 }).notNull(),
+  displayName: varchar("display_name", { length: 180 }).notNull(),
+  email: varchar("email", { length: 254 }),
+  phone: varchar("phone", { length: 40 }),
+  taxNumber: varchar("tax_number", { length: 80 }),
+  billingAddress: jsonb("billing_address").$type<Record<string, string>>(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("active"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("customers_company_code_uq").on(table.companyId, table.code),
+  uniqueIndex("customers_id_company_uq").on(table.id, table.companyId),
+  index("customers_company_name_idx").on(table.companyId, table.displayName),
+  check("customers_status_check", sql`${table.status} in ('active','inactive')`),
+]);
+
+export const vendors = pgTable("vendors", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 40 }).notNull(),
+  displayName: varchar("display_name", { length: 180 }).notNull(),
+  email: varchar("email", { length: 254 }),
+  phone: varchar("phone", { length: 40 }),
+  taxNumber: varchar("tax_number", { length: 80 }),
+  billingAddress: jsonb("billing_address").$type<Record<string, string>>(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("active"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("vendors_company_code_uq").on(table.companyId, table.code),
+  uniqueIndex("vendors_id_company_uq").on(table.id, table.companyId),
+  index("vendors_company_name_idx").on(table.companyId, table.displayName),
+  check("vendors_status_check", sql`${table.status} in ('active','inactive')`),
+]);
+
+export const taxCodes = pgTable("tax_codes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 30 }).notNull(),
+  name: varchar("name", { length: 120 }).notNull(),
+  rate: numeric("rate", { precision: 9, scale: 4 }).notNull().default("0"),
+  appliesTo: varchar("applies_to", { length: 12 }).notNull().default("both"),
+  liabilityAccountId: uuid("liability_account_id"),
+  recoverableAccountId: uuid("recoverable_account_id"),
+  active: varchar("active", { length: 5 }).notNull().default("true"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("tax_codes_company_code_uq").on(table.companyId, table.code),
+  uniqueIndex("tax_codes_id_company_uq").on(table.id, table.companyId),
+  foreignKey({ columns: [table.liabilityAccountId, table.companyId], foreignColumns: [accounts.id, accounts.companyId], name: "tax_codes_liability_account_company_fk" }),
+  foreignKey({ columns: [table.recoverableAccountId, table.companyId], foreignColumns: [accounts.id, accounts.companyId], name: "tax_codes_recoverable_account_company_fk" }),
+  check("tax_codes_rate_check", sql`${table.rate} >= 0 and ${table.rate} <= 1000`),
+  check("tax_codes_applies_to_check", sql`${table.appliesTo} in ('sales','purchase','both')`),
+  check("tax_codes_active_check", sql`${table.active} in ('true','false')`),
+]);
+
+export const items = pgTable("items", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  sku: varchar("sku", { length: 60 }).notNull(),
+  name: varchar("name", { length: 180 }).notNull(),
+  description: text("description"),
+  kind: varchar("kind", { length: 12 }).notNull().default("service"),
+  unit: varchar("unit", { length: 24 }).notNull().default("unit"),
+  salesPrice: numeric("sales_price", { precision: 20, scale: 4 }).notNull().default("0"),
+  purchasePrice: numeric("purchase_price", { precision: 20, scale: 4 }).notNull().default("0"),
+  incomeAccountId: uuid("income_account_id"),
+  expenseAccountId: uuid("expense_account_id"),
+  active: varchar("active", { length: 5 }).notNull().default("true"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("items_company_sku_uq").on(table.companyId, table.sku),
+  uniqueIndex("items_id_company_uq").on(table.id, table.companyId),
+  index("items_company_name_idx").on(table.companyId, table.name),
+  foreignKey({ columns: [table.incomeAccountId, table.companyId], foreignColumns: [accounts.id, accounts.companyId], name: "items_income_account_company_fk" }),
+  foreignKey({ columns: [table.expenseAccountId, table.companyId], foreignColumns: [accounts.id, accounts.companyId], name: "items_expense_account_company_fk" }),
+  check("items_kind_check", sql`${table.kind} in ('product','service')`),
+  check("items_prices_nonnegative_check", sql`${table.salesPrice} >= 0 and ${table.purchasePrice} >= 0`),
+  check("items_active_check", sql`${table.active} in ('true','false')`),
+]);
+
+export const salesQuotes = pgTable("sales_quotes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull(),
+  quoteNumber: varchar("quote_number", { length: 40 }).notNull(),
+  issueDate: timestamp("issue_date", { withTimezone: true }).notNull(),
+  expiryDate: timestamp("expiry_date", { withTimezone: true }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("draft"),
+  subtotal: numeric("subtotal", { precision: 20, scale: 4 }).notNull().default("0"),
+  taxTotal: numeric("tax_total", { precision: 20, scale: 4 }).notNull().default("0"),
+  total: numeric("total", { precision: 20, scale: 4 }).notNull().default("0"),
+  memo: text("memo"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("sales_quotes_company_number_uq").on(table.companyId, table.quoteNumber),
+  uniqueIndex("sales_quotes_id_company_uq").on(table.id, table.companyId),
+  foreignKey({ columns: [table.customerId, table.companyId], foreignColumns: [customers.id, customers.companyId], name: "sales_quotes_customer_company_fk" }),
+  index("sales_quotes_company_date_idx").on(table.companyId, table.issueDate),
+  check("sales_quotes_status_check", sql`${table.status} in ('draft','sent','accepted','rejected','expired','converted')`),
+  check("sales_quotes_totals_check", sql`${table.subtotal} >= 0 and ${table.taxTotal} >= 0 and ${table.total} = ${table.subtotal} + ${table.taxTotal}`),
+]);
+
+export const salesQuoteLines = pgTable("sales_quote_lines", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  quoteId: uuid("quote_id").notNull(),
+  itemId: uuid("item_id"),
+  taxCodeId: uuid("tax_code_id"),
+  description: varchar("description", { length: 240 }).notNull(),
+  quantity: numeric("quantity", { precision: 20, scale: 4 }).notNull(),
+  unitPrice: numeric("unit_price", { precision: 20, scale: 4 }).notNull(),
+  taxRate: numeric("tax_rate", { precision: 9, scale: 4 }).notNull().default("0"),
+  lineSubtotal: numeric("line_subtotal", { precision: 20, scale: 4 }).notNull(),
+  taxAmount: numeric("tax_amount", { precision: 20, scale: 4 }).notNull(),
+  lineTotal: numeric("line_total", { precision: 20, scale: 4 }).notNull(),
+}, (table) => [
+  foreignKey({ columns: [table.quoteId, table.companyId], foreignColumns: [salesQuotes.id, salesQuotes.companyId], name: "sales_quote_lines_quote_company_fk" }),
+  foreignKey({ columns: [table.itemId, table.companyId], foreignColumns: [items.id, items.companyId], name: "sales_quote_lines_item_company_fk" }),
+  foreignKey({ columns: [table.taxCodeId, table.companyId], foreignColumns: [taxCodes.id, taxCodes.companyId], name: "sales_quote_lines_tax_company_fk" }),
+  index("sales_quote_lines_quote_idx").on(table.companyId, table.quoteId),
+  check("sales_quote_lines_values_check", sql`${table.quantity} > 0 and ${table.unitPrice} >= 0 and ${table.taxRate} >= 0 and ${table.taxAmount} >= 0`),
+]);
+
+export const salesInvoices = pgTable("sales_invoices", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull(),
+  invoiceNumber: varchar("invoice_number", { length: 40 }).notNull(),
+  issueDate: timestamp("issue_date", { withTimezone: true }).notNull(),
+  dueDate: timestamp("due_date", { withTimezone: true }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  status: varchar("status", { length: 16 }).notNull().default("draft"),
+  subtotal: numeric("subtotal", { precision: 20, scale: 4 }).notNull().default("0"),
+  taxTotal: numeric("tax_total", { precision: 20, scale: 4 }).notNull().default("0"),
+  total: numeric("total", { precision: 20, scale: 4 }).notNull().default("0"),
+  amountPaid: numeric("amount_paid", { precision: 20, scale: 4 }).notNull().default("0"),
+  memo: text("memo"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  issuedAt: timestamp("issued_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("sales_invoices_company_number_uq").on(table.companyId, table.invoiceNumber),
+  uniqueIndex("sales_invoices_id_company_uq").on(table.id, table.companyId),
+  foreignKey({ columns: [table.customerId, table.companyId], foreignColumns: [customers.id, customers.companyId], name: "sales_invoices_customer_company_fk" }),
+  index("sales_invoices_company_date_idx").on(table.companyId, table.issueDate),
+  index("sales_invoices_customer_due_idx").on(table.companyId, table.customerId, table.dueDate),
+  check("sales_invoices_status_check", sql`${table.status} in ('draft','issued','partially_paid','paid','void')`),
+  check("sales_invoices_amounts_check", sql`${table.subtotal} >= 0 and ${table.taxTotal} >= 0 and ${table.total} = ${table.subtotal} + ${table.taxTotal} and ${table.amountPaid} >= 0 and ${table.amountPaid} <= ${table.total}`),
+]);
+
+export const salesInvoiceLines = pgTable("sales_invoice_lines", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  invoiceId: uuid("invoice_id").notNull(),
+  itemId: uuid("item_id"),
+  taxCodeId: uuid("tax_code_id"),
+  description: varchar("description", { length: 240 }).notNull(),
+  quantity: numeric("quantity", { precision: 20, scale: 4 }).notNull(),
+  unitPrice: numeric("unit_price", { precision: 20, scale: 4 }).notNull(),
+  taxRate: numeric("tax_rate", { precision: 9, scale: 4 }).notNull().default("0"),
+  lineSubtotal: numeric("line_subtotal", { precision: 20, scale: 4 }).notNull(),
+  taxAmount: numeric("tax_amount", { precision: 20, scale: 4 }).notNull(),
+  lineTotal: numeric("line_total", { precision: 20, scale: 4 }).notNull(),
+}, (table) => [
+  foreignKey({ columns: [table.invoiceId, table.companyId], foreignColumns: [salesInvoices.id, salesInvoices.companyId], name: "sales_invoice_lines_invoice_company_fk" }),
+  foreignKey({ columns: [table.itemId, table.companyId], foreignColumns: [items.id, items.companyId], name: "sales_invoice_lines_item_company_fk" }),
+  foreignKey({ columns: [table.taxCodeId, table.companyId], foreignColumns: [taxCodes.id, taxCodes.companyId], name: "sales_invoice_lines_tax_company_fk" }),
+  index("sales_invoice_lines_invoice_idx").on(table.companyId, table.invoiceId),
+  check("sales_invoice_lines_values_check", sql`${table.quantity} > 0 and ${table.unitPrice} >= 0 and ${table.taxRate} >= 0 and ${table.taxAmount} >= 0`),
+]);
+
+export const purchaseBills = pgTable("purchase_bills", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  vendorId: uuid("vendor_id").notNull(),
+  billNumber: varchar("bill_number", { length: 40 }).notNull(),
+  vendorReference: varchar("vendor_reference", { length: 80 }),
+  issueDate: timestamp("issue_date", { withTimezone: true }).notNull(),
+  dueDate: timestamp("due_date", { withTimezone: true }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  status: varchar("status", { length: 16 }).notNull().default("draft"),
+  subtotal: numeric("subtotal", { precision: 20, scale: 4 }).notNull().default("0"),
+  taxTotal: numeric("tax_total", { precision: 20, scale: 4 }).notNull().default("0"),
+  total: numeric("total", { precision: 20, scale: 4 }).notNull().default("0"),
+  amountPaid: numeric("amount_paid", { precision: 20, scale: 4 }).notNull().default("0"),
+  memo: text("memo"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("purchase_bills_company_number_uq").on(table.companyId, table.billNumber),
+  uniqueIndex("purchase_bills_id_company_uq").on(table.id, table.companyId),
+  foreignKey({ columns: [table.vendorId, table.companyId], foreignColumns: [vendors.id, vendors.companyId], name: "purchase_bills_vendor_company_fk" }),
+  index("purchase_bills_company_date_idx").on(table.companyId, table.issueDate),
+  index("purchase_bills_vendor_due_idx").on(table.companyId, table.vendorId, table.dueDate),
+  check("purchase_bills_status_check", sql`${table.status} in ('draft','recorded','partially_paid','paid','void')`),
+  check("purchase_bills_amounts_check", sql`${table.subtotal} >= 0 and ${table.taxTotal} >= 0 and ${table.total} = ${table.subtotal} + ${table.taxTotal} and ${table.amountPaid} >= 0 and ${table.amountPaid} <= ${table.total}`),
+]);
+
+export const purchaseBillLines = pgTable("purchase_bill_lines", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  billId: uuid("bill_id").notNull(),
+  itemId: uuid("item_id"),
+  taxCodeId: uuid("tax_code_id"),
+  description: varchar("description", { length: 240 }).notNull(),
+  quantity: numeric("quantity", { precision: 20, scale: 4 }).notNull(),
+  unitPrice: numeric("unit_price", { precision: 20, scale: 4 }).notNull(),
+  taxRate: numeric("tax_rate", { precision: 9, scale: 4 }).notNull().default("0"),
+  lineSubtotal: numeric("line_subtotal", { precision: 20, scale: 4 }).notNull(),
+  taxAmount: numeric("tax_amount", { precision: 20, scale: 4 }).notNull(),
+  lineTotal: numeric("line_total", { precision: 20, scale: 4 }).notNull(),
+}, (table) => [
+  foreignKey({ columns: [table.billId, table.companyId], foreignColumns: [purchaseBills.id, purchaseBills.companyId], name: "purchase_bill_lines_bill_company_fk" }),
+  foreignKey({ columns: [table.itemId, table.companyId], foreignColumns: [items.id, items.companyId], name: "purchase_bill_lines_item_company_fk" }),
+  foreignKey({ columns: [table.taxCodeId, table.companyId], foreignColumns: [taxCodes.id, taxCodes.companyId], name: "purchase_bill_lines_tax_company_fk" }),
+  index("purchase_bill_lines_bill_idx").on(table.companyId, table.billId),
+  check("purchase_bill_lines_values_check", sql`${table.quantity} > 0 and ${table.unitPrice} >= 0 and ${table.taxRate} >= 0 and ${table.taxAmount} >= 0`),
+]);
+
+export const customerPayments = pgTable("customer_payments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull(),
+  paymentNumber: varchar("payment_number", { length: 40 }).notNull(),
+  paymentDate: timestamp("payment_date", { withTimezone: true }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  amount: numeric("amount", { precision: 20, scale: 4 }).notNull(),
+  method: varchar("method", { length: 20 }).notNull(),
+  reference: varchar("reference", { length: 100 }),
+  status: varchar("status", { length: 12 }).notNull().default("draft"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("customer_payments_company_number_uq").on(table.companyId, table.paymentNumber),
+  uniqueIndex("customer_payments_id_company_uq").on(table.id, table.companyId),
+  foreignKey({ columns: [table.customerId, table.companyId], foreignColumns: [customers.id, customers.companyId], name: "customer_payments_customer_company_fk" }),
+  index("customer_payments_customer_date_idx").on(table.companyId, table.customerId, table.paymentDate),
+  check("customer_payments_amount_check", sql`${table.amount} > 0`),
+  check("customer_payments_method_check", sql`${table.method} in ('cash','bank_transfer','card','cheque','other')`),
+  check("customer_payments_status_check", sql`${table.status} in ('draft','posted','void')`),
+]);
+
+export const customerPaymentAllocations = pgTable("customer_payment_allocations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  paymentId: uuid("payment_id").notNull(),
+  invoiceId: uuid("invoice_id").notNull(),
+  amount: numeric("amount", { precision: 20, scale: 4 }).notNull(),
+}, (table) => [
+  foreignKey({ columns: [table.paymentId, table.companyId], foreignColumns: [customerPayments.id, customerPayments.companyId], name: "customer_payment_allocations_payment_company_fk" }),
+  foreignKey({ columns: [table.invoiceId, table.companyId], foreignColumns: [salesInvoices.id, salesInvoices.companyId], name: "customer_payment_allocations_invoice_company_fk" }),
+  uniqueIndex("customer_payment_allocations_payment_invoice_uq").on(table.paymentId, table.invoiceId),
+  check("customer_payment_allocations_amount_check", sql`${table.amount} > 0`),
+]);
+
+export const vendorPayments = pgTable("vendor_payments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  vendorId: uuid("vendor_id").notNull(),
+  paymentNumber: varchar("payment_number", { length: 40 }).notNull(),
+  paymentDate: timestamp("payment_date", { withTimezone: true }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  amount: numeric("amount", { precision: 20, scale: 4 }).notNull(),
+  method: varchar("method", { length: 20 }).notNull(),
+  reference: varchar("reference", { length: 100 }),
+  status: varchar("status", { length: 12 }).notNull().default("draft"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("vendor_payments_company_number_uq").on(table.companyId, table.paymentNumber),
+  uniqueIndex("vendor_payments_id_company_uq").on(table.id, table.companyId),
+  foreignKey({ columns: [table.vendorId, table.companyId], foreignColumns: [vendors.id, vendors.companyId], name: "vendor_payments_vendor_company_fk" }),
+  index("vendor_payments_vendor_date_idx").on(table.companyId, table.vendorId, table.paymentDate),
+  check("vendor_payments_amount_check", sql`${table.amount} > 0`),
+  check("vendor_payments_method_check", sql`${table.method} in ('cash','bank_transfer','card','cheque','other')`),
+  check("vendor_payments_status_check", sql`${table.status} in ('draft','posted','void')`),
+]);
+
+export const vendorPaymentAllocations = pgTable("vendor_payment_allocations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  paymentId: uuid("payment_id").notNull(),
+  billId: uuid("bill_id").notNull(),
+  amount: numeric("amount", { precision: 20, scale: 4 }).notNull(),
+}, (table) => [
+  foreignKey({ columns: [table.paymentId, table.companyId], foreignColumns: [vendorPayments.id, vendorPayments.companyId], name: "vendor_payment_allocations_payment_company_fk" }),
+  foreignKey({ columns: [table.billId, table.companyId], foreignColumns: [purchaseBills.id, purchaseBills.companyId], name: "vendor_payment_allocations_bill_company_fk" }),
+  uniqueIndex("vendor_payment_allocations_payment_bill_uq").on(table.paymentId, table.billId),
+  check("vendor_payment_allocations_amount_check", sql`${table.amount} > 0`),
+]);
+
 export const auditEvents = pgTable("audit_events", {
   id: uuid("id").defaultRandom().primaryKey(),
   companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
@@ -110,4 +408,9 @@ export const auditEvents = pgTable("audit_events", {
   index("audit_events_entity_idx").on(table.companyId, table.entityType, table.entityId),
 ]);
 
-export const schema = { organizations, users, organizationMembers, companies, accounts, accountingPeriods, journalEntries, journalLines, auditEvents };
+export const schema = {
+  organizations, users, organizationMembers, companies, accounts, accountingPeriods,
+  journalEntries, journalLines, customers, vendors, taxCodes, items, salesQuotes,
+  salesQuoteLines, salesInvoices, salesInvoiceLines, purchaseBills, purchaseBillLines,
+  customerPayments, customerPaymentAllocations, vendorPayments, vendorPaymentAllocations, auditEvents,
+};
