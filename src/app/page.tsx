@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
+import { LogoutButton } from "@/components/logout-button";
 import {
   ArrowDownLeft, ArrowLeft, ArrowUpLeft, ArrowUpRight, Bell, BookOpen,
   Building2, CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp,
@@ -61,7 +62,7 @@ export default async function DashboardPage() {
           <div className="flex items-center gap-2">
             <button aria-label="بحث" className="rounded-xl border border-[#e7ece9] bg-white p-2.5 text-[#65756d]"><Search size={17}/></button>
             <button aria-label="الإشعارات" className="relative rounded-xl border border-[#e7ece9] bg-white p-2.5 text-[#65756d]"><Bell size={17}/><i className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#e28a46]"/></button>
-            <button className="flex items-center gap-2 rounded-xl border border-[#e7ece9] bg-white px-3 py-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e4f3eb] text-xs font-bold text-[#087f5b]">م</span><span className="hidden text-right sm:block"><b className="block text-xs">{user.displayName}</b><small className="text-[10px] text-[#89958f]">الحساب الرئيسي</small></span><ChevronDown size={14} className="text-[#89958f]"/></button>
+            <button className="flex items-center gap-2 rounded-xl border border-[#e7ece9] bg-white px-3 py-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e4f3eb] text-xs font-bold text-[#087f5b]">م</span><span className="hidden text-right sm:block"><b className="block text-xs">{user.displayName}</b><small className="text-[10px] text-[#89958f]">الحساب الرئيسي</small></span><ChevronDown size={14} className="text-[#89958f]"/></button><LogoutButton/>
           </div>
         </header>
         <section className="mb-6 flex flex-wrap items-center justify-between gap-3">
