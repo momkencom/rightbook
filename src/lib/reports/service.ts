@@ -57,7 +57,7 @@ export async function getPayablesAging(input: {
   )).where(and(eq(purchaseBills.companyId, input.companyId),
     inArray(purchaseBills.status, ["recorded", "partially_paid"])));
   return reportsByCurrency(rows, input.asOfDate, (row) => ({
-    id: row.id, partyId: row.partyId, documentNumber: row.documentNumber,
+    id: row.id, partyId: row.partyId, partyName: row.partyName, documentNumber: row.documentNumber,
     dueDate: row.dueDate, total: row.total, amountPaid: row.amountPaid,
   }));
 }
