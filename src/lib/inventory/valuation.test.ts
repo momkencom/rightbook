@@ -24,7 +24,7 @@ test("issues use the current average cost and reduce quantity and value", () => 
 test("issues cannot create negative inventory", () => {
   assert.throws(() => applyInventoryMovement({ quantityOnHand: "2.0000", averageUnitCost: "1.0000", inventoryValue: "2.0000" }, {
     direction: "out", quantity: "3.0000",
-  }), /insufficient stock/);
+  }), /[Ii]nsufficient stock/);
 });
 
 test("zero stock resets average cost and malformed values are rejected", () => {
