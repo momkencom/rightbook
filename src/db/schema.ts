@@ -459,6 +459,78 @@ export const inventoryMovements = pgTable("inventory_movements", {
   check("inventory_movements_amounts_check", sql`${table.quantity} > 0 and ${table.unitCost} >= 0 and ${table.totalCost} >= 0`),
 ]);
 
+export const bankAccounts = pgTable("bank_accounts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  ledgerAccountId: uuid("ledger_account_id").notNull(),
+  name: varchar("name", { length: 180 }).notNull(),
+  bankName: varchar("bank_name", { length: 180 }),
+  accountNumberLast4: varchar("account_number_last4", { length: 4 }),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  openingBalance: numeric("opening_balance", { precision: 20, scale: 4 }).notNull().default("0"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("bank_accounts_company_ledger_account_uq").on(table.companyId, table.ledgerAccountId),
+  uniqueIndex("bank_accounts_id_company_uq").on(table.id, table.companyId),
+  foreignKey({ columns: [table.ledgerAccountId, table.companyId], foreignColumns: [accounts.id, accounts.companyId], name: "bank_accounts_ledger_account_company_fk" }),
+  check("bank_accounts_opening_balance_check", sql`${table.openingBalance} >= 0`),
+]);
+
+export const bankTransactions = pgTable("bank_transactions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  bankAccountId: uuid("bank_account_id").notNull(),
+  externalId: varchar("external_id", { length: 120 }).notNull(),
+  transactionDate: timestamp("transaction_date", { withTimezone: true }).notNull(),
+  description: varchar("description", { length: 240 }).notNull(),
+  reference: varchar("reference", { length: 120 }),
+  direction: varchar("direction", { length: 3 }).notNull(),
+  amount: numeric("amount", { precision: 20, scale: 4 }).notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("imported"),
+  matchedJournalEntryId: uuid("matched_journal_entry_id"),
+  reconciledAt: timestamp("reconciled_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("bank_transactions_external_id_uq").on(table.companyId, table.bankAccountId, table.externalId),
+  uniqueIndex("bank_transactions_id_company_uq").on(table.id, table.companyId),
+  uniqueIndex("bank_transactions_journal_match_uq").on(table.companyId, table.bankAccountId, table.matchedJournalEntryId),
+  foreignKey({ columns: [table.bankAccountId, table.companyId], foreignColumns: [bankAccounts.id, bankAccounts.companyId], name: "bank_transactions_bank_account_company_fk" }),
+  foreignKey({ columns: [table.matchedJournalEntryId, table.companyId], foreignColumns: [journalEntries.id, journalEntries.companyId], name: "bank_transactions_journal_entry_company_fk" }),
+  index("bank_transactions_account_date_idx").on(table.companyId, table.bankAccountId, table.transactionDate),
+  check("bank_transactions_direction_check", sql`${table.direction} in ('in','out')`),
+  check("bank_transactions_amount_check", sql`${table.amount} > 0`),
+  check("bank_transactions_status_check", sql`${table.status} in ('imported','matched','reconciled','ignored')`),
+]);
+
+export const bankReconciliations = pgTable("bank_reconciliations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  bankAccountId: uuid("bank_account_id").notNull(),
+  statementDate: timestamp("statement_date", { withTimezone: true }).notNull(),
+  openingBalance: numeric("opening_balance", { precision: 20, scale: 4 }).notNull(),
+  statementEndingBalance: numeric("statement_ending_balance", { precision: 20, scale: 4 }).notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("completed"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("bank_reconciliations_id_company_uq").on(table.id, table.companyId),
+  uniqueIndex("bank_reconciliations_account_date_uq").on(table.companyId, table.bankAccountId, table.statementDate),
+  foreignKey({ columns: [table.bankAccountId, table.companyId], foreignColumns: [bankAccounts.id, bankAccounts.companyId], name: "bank_reconciliations_bank_account_company_fk" }),
+  check("bank_reconciliations_status_check", sql`${table.status} in ('draft','completed')`),
+]);
+
+export const bankReconciliationTransactions = pgTable("bank_reconciliation_transactions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  reconciliationId: uuid("reconciliation_id").notNull(),
+  bankTransactionId: uuid("bank_transaction_id").notNull(),
+}, (table) => [
+  uniqueIndex("bank_reconciliation_transactions_transaction_uq").on(table.companyId, table.bankTransactionId),
+  foreignKey({ columns: [table.reconciliationId, table.companyId], foreignColumns: [bankReconciliations.id, bankReconciliations.companyId], name: "bank_reconciliation_transactions_reconciliation_company_fk" }),
+  foreignKey({ columns: [table.bankTransactionId, table.companyId], foreignColumns: [bankTransactions.id, bankTransactions.companyId], name: "bank_reconciliation_transactions_transaction_company_fk" }),
+]);
+
 export const auditEvents = pgTable("audit_events", {
   id: uuid("id").defaultRandom().primaryKey(),
   companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
@@ -478,5 +550,5 @@ export const schema = {
   journalEntries, journalLines, customers, vendors, taxCodes, items, salesQuotes,
   salesQuoteLines, salesInvoices, salesInvoiceLines, purchaseBills, purchaseBillLines,
   customerPayments, customerPaymentAllocations, vendorPayments, vendorPaymentAllocations,
-  warehouses, inventoryBalances, inventoryMovements, auditEvents,
+  warehouses, inventoryBalances, inventoryMovements,\n  bankAccounts, bankTransactions, bankReconciliations, bankReconciliationTransactions, auditEvents,
 };
