@@ -39,7 +39,7 @@
 ## Batch 6 — Product completion
 - [ ] English LTR experience and localization
 - [ ] Payroll/projects integrations where legally supported
-- [ ] Authenticated domain APIs, role/permission matrix and audit-log UI
+- [x] Authenticated API routes for master data, sales/purchasing, reports, banking and inventory foundations\n- [ ] Role/permission matrix, audit-log UI and full operational screens
 - [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
