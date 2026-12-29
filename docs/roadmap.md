@@ -19,7 +19,7 @@
 - [x] Customer/vendor payment records and invoice/bill allocations
 - [x] Exact fixed-point line totals, tax calculation and document validation
 - [x] Transactional draft creation with organization membership checks and audit events
-- [ ] Posting documents to receivables, payables, revenue, expense and tax ledger accounts
+- [x] Transactional invoice and bill posting to receivables, payables, income, expense and tax ledger accounts
 - [ ] Payment posting, allocation limits and receivable/payable aging
 
 ## Batch 4 — Banking and inventory
