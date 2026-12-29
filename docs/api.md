@@ -25,6 +25,9 @@ All routes below require the RightBook session cookie except login and health ch
 - POST /api/purchasing/vendor-payments
 - POST /api/purchasing/vendor-payments/{paymentId}/post
 
+## Audit log
+- GET /api/audit-log?companyId=...&limit=50&offset=0&entityType=...
+
 ## Accounting and reports
 - GET /api/accounting/accounts/{accountId}/ledger?companyId=...&endDate=...&startDate=...
 - POST /api/accounting/journal-entries/{journalEntryId}/reverse
