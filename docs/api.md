@@ -50,7 +50,8 @@ All routes below require the RightBook session cookie except login and health ch
 - POST /api/banking/accounts/{bankAccountId}/reconcile
 
 ## Inventory
-- GET /api/inventory/warehouses?companyId=...\n- POST /api/inventory/warehouses
+- GET /api/inventory/warehouses?companyId=...
+- POST /api/inventory/warehouses
 - POST /api/inventory/receipts
 - POST /api/inventory/issues
 - GET /api/inventory/balances?companyId=...&warehouseId=...
