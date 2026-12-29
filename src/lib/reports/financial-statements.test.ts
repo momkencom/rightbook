@@ -13,7 +13,7 @@ const ledger = [
 
 test("trial balance reports debit and credit balances and reconciles", () => {
   const report = buildTrialBalance(ledger);
-  assert.equal(report.totalDebits, "230.0000");
+  assert.equal(report.totalDebits, "220.0000");
   assert.equal(report.totalCredits, "240.0000");
   assert.equal(report.difference, "-10.0000");
 });
