@@ -8,7 +8,7 @@ type Company = { id: string; name: string; baseCurrency: string };
 type Party = { id: string; displayName: string; currency: string };
 type DocumentRow = { id: string; invoiceNumber?: string; billNumber?: string; customerId?: string; vendorId?: string; total: string; amountPaid: string; currency: string; status: string };
 type PaymentRow = { id: string; paymentNumber: string; customerName?: string; vendorName?: string; paymentDate: string; amount: string; currency: string; method: string; status: string };
-type Account = { id: string; code: string; type: string };
+type Account = { id: string; code: string; name: string; type: string };
 
 function units(value: string) {
   const [whole, fraction = ""] = value.split(".");
@@ -49,13 +49,13 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
     const partyRows=(isReceipt?master.data?.customers:master.data?.vendors)??[];
     const documentRows=(isReceipt?docs.invoices?.rows:docs.bills?.rows)??[];
     setParties(partyRows);
-    setDocuments(documentRows.filter((row:DocumentRow)=>["issued","partially_paid","recorded"].includes(row.status)));
+    setDocuments(documentRows.filter((row:DocumentRow)=>(isReceipt?["issued","partially_paid"]:["recorded","partially_paid"]).includes(row.status)));
     setPayments(pays.payments?.rows??[]);
     setAccounts(master.data?.accounts??[]);
     setPartyId(partyRows[0]?.id??"");
-    const firstDoc=documentRows.find((row:DocumentRow)=>["issued","partially_paid","recorded"].includes(row.status));
+    const firstDoc=documentRows.find((row:DocumentRow)=>(isReceipt?row.customerId:row.vendorId)===partyRows[0]?.id && (isReceipt?["issued","partially_paid"]:["recorded","partially_paid"]).includes(row.status));
     setDocumentId(firstDoc?.id??"");
-    if(firstDoc)setAmount(money(units(firstDoc.total)-units(firstDoc.amountPaid)));
+    if(firstDoc){setDocumentId(firstDoc.id);setAmount(money(units(firstDoc.total)-units(firstDoc.amountPaid)));}
   }, [documentEndpoint, isReceipt, paymentEndpoint]);
 
   useEffect(()=>{
@@ -101,7 +101,7 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
       })});
       const result=await posted.json();
       if(!posted.ok)throw new Error("تم إنشاء المسودة ولكن تعذر ترحيلها: "+(result.error??"خطأ غير معروف"));
-      setPaymentNumber("");
+      setPaymentNumber((isReceipt?"RC-":"VP-")+Date.now().toString().slice(-8));
       await loadCompanyData(companyId);
     }catch(cause){setError(cause instanceof Error?cause.message:"تعذر تسجيل الدفعة.");}
     finally{setSaving(false);}
@@ -113,8 +113,8 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
         <header className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-1 text-xs text-[#89958f]">إدارة التحصيل والسداد</p><h1 className="text-2xl font-bold">{title}</h1><p className="mt-2 text-sm text-[#7b8982]">إنشاء الدفعات وتوزيعها وترحيلها إلى دفتر الأستاذ.</p></div><label className="flex items-center gap-2 text-xs text-[#65756d]">الشركة<select value={companyId} onChange={(event)=>void switchCompany(event.target.value)} className="h-10 min-w-44 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{companies.map((company)=><option key={company.id} value={company.id}>{company.name}</option>)}</select></label></header>
         <section className="mb-5 rounded-2xl border border-[#e5ece7] bg-white p-5"><h2 className="mb-4 font-bold">تسجيل {isReceipt?"سند قبض":"سند صرف"}</h2><form onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-xs font-semibold text-[#52635a]">رقم السند<input required value={paymentNumber} onChange={(e)=>setPaymentNumber(e.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
-          <label className="text-xs font-semibold text-[#52635a]">{isReceipt?"العميل":"المورد"}<select required value={partyId} onChange={(e)=>{setPartyId(e.target.value);const doc=documents.find((row)=>isReceipt?row.customerId===e.target.value:row.vendorId===e.target.value);setDocumentId(doc?.id??"");if(doc)setAmount(money(units(doc.total)-units(doc.amountPaid)));}} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{parties.map((party)=><option key={party.id} value={party.id}>{party.displayName}</option>)}</select></label>
-          <label className="text-xs font-semibold text-[#52635a]">الفاتورة<select required value={documentId} onChange={(e)=>{setDocumentId(e.target.value);const doc=availableDocuments.find((row)=>row.id===e.target.value);if(doc)setAmount(money(units(doc.total)-units(doc.amountPaid)));}} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{availableDocuments.map((doc)=><option key={doc.id} value={doc.id}>{doc.invoiceNumber??doc.billNumber} · {doc.total} {doc.currency}</option>)}</select></label>
+          <label className="text-xs font-semibold text-[#52635a]">{isReceipt?"العميل":"المورد"}<select required value={partyId} onChange={(e)=>{setPartyId(e.target.value);const doc=documents.find((row)=>(isReceipt?row.customerId:row.vendorId)===e.target.value);setDocumentId(doc?.id??"");if(doc)setAmount(money(units(doc.total)-units(doc.amountPaid)));}} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{parties.map((party)=><option key={party.id} value={party.id}>{party.displayName}</option>)}</select></label>
+          <label className="text-xs font-semibold text-[#52635a]">الفاتورة<select required value={documentId} onChange={(e)=>{setDocumentId(e.target.value);const doc=availableDocuments.find((row)=>row.id===e.target.value);if(doc)setAmount(money(units(doc.total)-units(doc.amountPaid)));}} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{availableDocuments.map((doc)=><option key={doc.id} value={doc.id}>{doc.invoiceNumber??doc.billNumber} · المتبقي {money(units(doc.total)-units(doc.amountPaid))} {doc.currency}</option>)}</select></label>
           <label className="text-xs font-semibold text-[#52635a]">التاريخ<input type="date" required value={paymentDate} onChange={(e)=>setPaymentDate(e.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
           <label className="text-xs font-semibold text-[#52635a]">المبلغ<input required value={amount} onChange={(e)=>setAmount(e.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
           <label className="text-xs font-semibold text-[#52635a]">طريقة الدفع<select value={method} onChange={(e)=>setMethod(e.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm"><option value="bank_transfer">تحويل بنكي</option><option value="cash">نقداً</option><option value="card">بطاقة</option><option value="cheque">شيك</option><option value="other">أخرى</option></select></label>
