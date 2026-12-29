@@ -11,7 +11,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/lib/accounting/*.test.ts src/lib/sales/*.test.ts src/lib/reports/*.test.ts",
+    "test": "tsx --test src/lib/accounting/*.test.ts src/lib/sales/*.test.ts src/lib/reports/*.test.ts src/lib/inventory/*.test.ts",
     "db": "drizzle-kit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
