@@ -11,7 +11,9 @@ import {
 const navigation = [
   { label: "نظرة عامة", icon: Home, href: "/", active: true },
   { label: "المبيعات والفواتير", icon: FileText, href: "/invoices" },
+  { label: "سندات القبض", icon: Wallet, href: "/receipts" },
   { label: "المشتريات والمصروفات", icon: ShoppingCart, href: "/bills" },
+  { label: "سندات الصرف", icon: ArrowUpLeft, href: "/vendor-payments" },
   { label: "العملاء", icon: Users, href: "/customers" },
   { label: "الموردون", icon: Building2, href: "/vendors" },
   { label: "الحسابات والبنوك", icon: Landmark, href: "/banking" },
