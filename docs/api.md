@@ -8,6 +8,10 @@ All routes below require the RightBook session cookie except login and health ch
 - GET /api/auth/me
 - GET /api/companies
 
+## Organization members
+- GET /api/companies/{companyId}/members
+- PATCH /api/companies/{companyId}/members/{memberId} (owner/admin only)
+
 ## Master data
 - GET /api/master-data?companyId=...
 - POST /api/master-data/customers
