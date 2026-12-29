@@ -51,7 +51,7 @@ export async function createVendor(input: {
   currency: string; email?: string; phone?: string; taxNumber?: string;
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
     if (!input.displayName.trim() || !input.code.trim() || !/^[A-Za-z]{3}$/.test(input.currency)) throw new Error("Vendor name, code and three-letter currency are required.");
     const [vendor] = await tx.insert(vendors).values({
       companyId: input.companyId, code: input.code.trim(), displayName: input.displayName.trim(),
@@ -71,7 +71,7 @@ export async function createItem(input: {
   incomeAccountId: string; expenseAccountId: string;
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
     await validateAccountRoles(tx, input.companyId, [
       { id: input.incomeAccountId, type: "income" }, { id: input.expenseAccountId, type: "expense" },
     ]);
@@ -95,7 +95,7 @@ export async function createTaxCode(input: {
   appliesTo: "sales" | "purchase" | "both"; liabilityAccountId?: string; recoverableAccountId?: string;
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
     if (!input.code.trim() || !input.name.trim()) throw new Error("Tax code and name are required.");
     const roles: Array<{ id: string; type: string }> = [];
     if (input.appliesTo !== "purchase") {
@@ -121,7 +121,7 @@ export async function createTaxCode(input: {
 }
 
 export async function listMasterData(input: { companyId: string; actorUserId: string }) {
-  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId, "master_data.read"));
   const [customerRows, vendorRows, itemRows, taxRows, accountRows] = await Promise.all([
     db.select().from(customers).where(eq(customers.companyId, input.companyId)),
     db.select().from(vendors).where(eq(vendors.companyId, input.companyId)),
