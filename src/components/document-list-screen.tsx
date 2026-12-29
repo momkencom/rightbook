@@ -190,7 +190,7 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
     <main className="min-h-screen bg-[#f5f7f8] px-4 py-6 text-[#15231f] sm:px-7 lg:px-10" dir="rtl">
       <div className="mx-auto max-w-6xl">
         <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div><p className="mb-1 text-xs text-[#89958f]">المبيعات والمشتريات</p><h1 className="text-2xl font-bold">{view.title}</h1><p className="mt-2 text-sm text-[#7b8982]">متابعة المستندات وحالات السداد للشركة المحددة.</p></div>
+          <div><p className="mb-1 text-xs text-[#89958f]">المبيعات والمشتريات</p><h1 className="text-2xl font-bold">{view.title}</h1><p className="mt-2 text-sm text-[#7b8982]">متابعة المستندات وحالات السداد للشركة المحددة.</p><a href={kind==="invoices"?"/payments/receipts":"/payments/vendor"} className="mt-3 inline-flex text-xs font-bold text-[#087f5b]">{kind==="invoices"?"إدارة سندات القبض ←":"إدارة سندات الصرف ←"}</a></div>
           <label className="flex items-center gap-2 text-xs text-[#65756d]">الشركة<select value={companyId} onChange={(event)=>{setLoading(true);setCompanyId(event.target.value);}} className="h-10 min-w-44 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm outline-none focus:border-[#087f5b]">{companies.map((company)=><option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
         </header>
         {showCreate && <section className="mb-6 rounded-2xl border border-[#e5ece7] bg-white p-5">
