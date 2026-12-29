@@ -54,8 +54,8 @@ export function BankingScreen() {
       setAccounts(ledger);
       setBankAccounts(bank.bankAccounts??[]);
       setSelectedAccountId(bank.bankAccounts?.[0]?.id??"");
+      if (!bank.bankAccounts?.length) setTransactions([]);
       setLedgerAccountId(ledger.find((account)=>account.code==="1000")?.id??ledger[0]?.id??"");
-      setBaseCurrency(master.data?.accounts?.length?baseCurrency:baseCurrency);
     }).catch((cause:unknown)=>{if(active)setError(cause instanceof Error?cause.message:"تعذر تحميل الحسابات البنكية.");})
       .finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
