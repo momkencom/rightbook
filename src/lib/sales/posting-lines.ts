@@ -3,7 +3,7 @@ import { validateJournalLines, type JournalLineInput } from "../accounting/balan
 type PostingLine = { accountId: string; description: string; debit: string; credit: string };
 
 function amount(value: string): bigint {
-  if (!/^(0|[1-9]\\d*)(\\.\\d{1,4})?$/.test(value)) throw new Error("Invalid posting amount.");
+  if (!/^(0|[1-9]\d*)(\.\d{1,4})?$/.test(value)) throw new Error("Invalid posting amount.");
   const [whole, fraction = ""] = value.split(".");
   return BigInt(whole) * 10_000n + BigInt(fraction.padEnd(4, "0"));
 }
