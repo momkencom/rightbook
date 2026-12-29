@@ -143,7 +143,7 @@ export async function postSalesInvoice(input: {
       .where(and(eq(salesInvoiceLines.companyId, input.companyId), eq(salesInvoiceLines.invoiceId, invoice.id)));
     if (!invoiceLines.length) throw new Error("A sales invoice requires at least one line.");
     const itemIds = [...new Set(invoiceLines.flatMap((line) => line.itemId ? [line.itemId] : []))];
-    if (itemIds.length !== invoiceLines.length) throw new Error("Every invoice line must reference an item with a configured income account.");
+    if (invoiceLines.some((line) => !line.itemId)) throw new Error("Every invoice line must reference an item with a configured income account.");
     const itemRows = await tx.select({ id: items.id, incomeAccountId: items.incomeAccountId }).from(items)
       .where(and(eq(items.companyId, input.companyId), inArray(items.id, itemIds)));
     const itemById = new Map(itemRows.map((item) => [item.id, item]));
@@ -207,7 +207,7 @@ export async function postPurchaseBill(input: {
       .where(and(eq(purchaseBillLines.companyId, input.companyId), eq(purchaseBillLines.billId, bill.id)));
     if (!billLines.length) throw new Error("A purchase bill requires at least one line.");
     const itemIds = [...new Set(billLines.flatMap((line) => line.itemId ? [line.itemId] : []))];
-    if (itemIds.length !== billLines.length) throw new Error("Every bill line must reference an item with a configured expense account.");
+    if (billLines.some((line) => !line.itemId)) throw new Error("Every bill line must reference an item with a configured expense account.");
     const itemRows = await tx.select({ id: items.id, expenseAccountId: items.expenseAccountId }).from(items)
       .where(and(eq(items.companyId, input.companyId), inArray(items.id, itemIds)));
     const itemById = new Map(itemRows.map((item) => [item.id, item]));
