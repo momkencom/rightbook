@@ -131,3 +131,54 @@ export async function listMasterData(input: { companyId: string; actorUserId: st
   ]);
   return { customers: customerRows, vendors: vendorRows, items: itemRows, taxCodes: taxRows, accounts: accountRows };
 }
+
+
+type MasterDataArchiveInput = { companyId: string; actorUserId: string; recordId: string; active: boolean };
+
+export async function setCustomerActive(input: MasterDataArchiveInput) {
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
+    const [record] = await tx.update(customers).set({ status: input.active ? "active" : "inactive", updatedAt: new Date() })
+      .where(and(eq(customers.id, input.recordId), eq(customers.companyId, input.companyId)))
+      .returning({ id: customers.id, code: customers.code, displayName: customers.displayName, status: customers.status });
+    if (!record) throw new Error("Customer not found in this company.");
+    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "customer", entityId: record.id, action: input.active ? "reactivated" : "archived", details: { code: record.code } });
+    return record;
+  });
+}
+
+export async function setVendorActive(input: MasterDataArchiveInput) {
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
+    const [record] = await tx.update(vendors).set({ status: input.active ? "active" : "inactive", updatedAt: new Date() })
+      .where(and(eq(vendors.id, input.recordId), eq(vendors.companyId, input.companyId)))
+      .returning({ id: vendors.id, code: vendors.code, displayName: vendors.displayName, status: vendors.status });
+    if (!record) throw new Error("Vendor not found in this company.");
+    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "vendor", entityId: record.id, action: input.active ? "reactivated" : "archived", details: { code: record.code } });
+    return record;
+  });
+}
+
+export async function setItemActive(input: MasterDataArchiveInput) {
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
+    const [record] = await tx.update(items).set({ active: input.active })
+      .where(and(eq(items.id, input.recordId), eq(items.companyId, input.companyId)))
+      .returning({ id: items.id, sku: items.sku, name: items.name, active: items.active });
+    if (!record) throw new Error("Item not found in this company.");
+    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "item", entityId: record.id, action: input.active ? "reactivated" : "archived", details: { sku: record.sku } });
+    return record;
+  });
+}
+
+export async function setTaxCodeActive(input: MasterDataArchiveInput) {
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
+    const [record] = await tx.update(taxCodes).set({ active: input.active })
+      .where(and(eq(taxCodes.id, input.recordId), eq(taxCodes.companyId, input.companyId)))
+      .returning({ id: taxCodes.id, code: taxCodes.code, name: taxCodes.name, active: taxCodes.active });
+    if (!record) throw new Error("Tax code not found in this company.");
+    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "tax_code", entityId: record.id, action: input.active ? "reactivated" : "archived", details: { code: record.code } });
+    return record;
+  });
+}
