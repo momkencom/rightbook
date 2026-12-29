@@ -1,0 +1,43 @@
+{
+  "name": "rightbook",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/lib/accounting/*.test.ts src/lib/sales/*.test.ts src/lib/reports/*.test.ts src/lib/inventory/*.test.ts src/lib/banking/*.test.ts src/lib/auth/*.test.ts",
+    "test:integration": "tsx --test src/lib/db/*.integration.test.ts",
+    "db": "drizzle-kit",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "db:migrate": "drizzle-kit migrate",
+    "bootstrap:owner": "node --env-file=.env.local --import tsx scripts/bootstrap-owner.ts"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "drizzle-orm": "^0.45.0",
+    "lucide-react": "^0.468.0",
+    "next": "^16.0.0",
+    "postgres": "^3.4.7",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "drizzle-kit": "^0.31.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.0.0",
+    "tailwindcss": "^4.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.7.0"
+  }
+}

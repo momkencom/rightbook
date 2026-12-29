@@ -1,0 +1,13 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { getAuthenticatedRequestUser } from "@/lib/auth/request";
+import { listMasterData } from "@/lib/master-data/service";
+
+export async function GET(request: NextRequest) {
+  const user = await getAuthenticatedRequestUser(request);
+  if (!user) return NextResponse.json({ error: "غير مصرح." }, { status: 401 });
+  const companyId = request.nextUrl.searchParams.get("companyId");
+  if (!z.string().uuid().safeParse(companyId).success) return NextResponse.json({ error: "معرّف الشركة غير صالح." }, { status: 400 });
+  try { return NextResponse.json({ data: await listMasterData({ companyId: companyId!, actorUserId: user.id }) }); }
+  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر جلب البيانات الأساسية." }, { status: 400 }); }
+}
