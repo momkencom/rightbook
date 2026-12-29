@@ -130,3 +130,10 @@ export async function getInventoryBalances(input: {
     .innerJoin(warehouses, and(eq(warehouses.id, inventoryBalances.warehouseId), eq(warehouses.companyId, inventoryBalances.companyId)))
     .where(and(...conditions));
 }
+
+export async function listWarehouses(input: { companyId: string; actorUserId: string }) {
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  return db.select({
+    id: warehouses.id, code: warehouses.code, name: warehouses.name, active: warehouses.active,
+  }).from(warehouses).where(eq(warehouses.companyId, input.companyId)).orderBy(warehouses.name);
+}
