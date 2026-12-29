@@ -33,6 +33,9 @@ test("statements reject invalid ranges and malformed amounts", () => {
   assert.throws(() => buildPartyStatement([], {
     startDate: "2026-04-02", endDate: "2026-04-01", direction: "receivable",
   }), /start date/);
+  assert.throws(() => buildPartyStatement([], {
+    startDate: "2026-02-30", endDate: "2026-03-31", direction: "receivable",
+  }), /dates must be valid/);
   assert.throws(() => buildPartyStatement([
     { id: "x", number: "X", date: "2026-04-01", kind: "invoice", amount: "1.00000" },
   ], { startDate: "2026-04-01", endDate: "2026-04-30", direction: "receivable" }), /amount/);
