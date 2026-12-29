@@ -1,3 +1,4 @@
+import { getMasterDataArchiveAction } from "./archive-state";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
@@ -142,7 +143,7 @@ export async function setCustomerActive(input: MasterDataArchiveInput) {
       .where(and(eq(customers.id, input.recordId), eq(customers.companyId, input.companyId)))
       .returning({ id: customers.id, code: customers.code, displayName: customers.displayName, status: customers.status });
     if (!record) throw new Error("Customer not found in this company.");
-    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "customer", entityId: record.id, action: input.active ? "reactivated" : "archived", details: { code: record.code } });
+    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "customer", entityId: record.id, action: getMasterDataArchiveAction(input.active), details: { code: record.code } });
     return record;
   });
 }
