@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
   accounts, accountingPeriods, auditEvents, companies, customerPaymentAllocations,
   customerPayments, customers, journalEntries, journalLines, organizationMembers,
@@ -26,13 +27,11 @@ function validDate(value: string): Date {
   return date;
 }
 
-async function assertMember(tx: Transaction, companyId: string, actorUserId: string) {
-  const [company] = await tx.select({ organizationId: companies.organizationId, baseCurrency: companies.baseCurrency })
-    .from(companies).where(eq(companies.id, companyId));
+async function assertMember(tx: Transaction, companyId: string, actorUserId: string, permission: Permission) {
+  await assertCompanyPermission(tx, companyId, actorUserId, permission);
+  const [company] = await tx.select({ baseCurrency: companies.baseCurrency }).from(companies)
+    .where(eq(companies.id, companyId));
   if (!company) throw new Error("Company not found.");
-  const [member] = await tx.select({ id: organizationMembers.id }).from(organizationMembers)
-    .where(and(eq(organizationMembers.organizationId, company.organizationId), eq(organizationMembers.userId, actorUserId)));
-  if (!member) throw new Error("Actor is not a member of the owning organization.");
   return company;
 }
 
@@ -59,7 +58,7 @@ export async function createCustomerPaymentDraft(input: {
   reference?: string; allocations: AllocationInput[];
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "purchasing.write");
     const [customer] = await tx.select({ id: customers.id }).from(customers).where(and(
       eq(customers.id, input.customerId), eq(customers.companyId, input.companyId), eq(customers.status, "active")));
     if (!customer) throw new Error("Active customer not found for this company.");
