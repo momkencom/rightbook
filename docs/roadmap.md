@@ -7,11 +7,11 @@
 - [x] Health endpoint and CI workflow
 
 ## Batch 2 — Accounting engine
-- [ ] Chart of accounts management and seed templates
-- [ ] Journal entry drafts and transactional posting
-- [ ] Balanced-entry invariant and immutable reversal workflow
-- [ ] Fiscal periods and account ledger
-- [ ] Automated accounting tests
+- [x] Exact decimal arithmetic and balanced journal validation
+- [x] Transactional journal posting with company and period checks
+- [x] Audit event emitted in the posting transaction
+- [ ] Migration generation and database integration tests
+- [ ] Reversal workflow and account ledger
 
 ## Batch 3 — Sales and purchasing
 - [ ] Customers, vendors, items and tax codes
