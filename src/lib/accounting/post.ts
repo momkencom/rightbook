@@ -1,5 +1,6 @@
 import { and, eq, inArray, lte, gte } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission } from "@/lib/auth/permissions";
 import { accounts, accountingPeriods, auditEvents, companies, journalEntries, journalLines, organizationMembers } from "@/db/schema";
 import { validateJournalLines, type JournalLineInput } from "./balance";
 
@@ -13,6 +14,7 @@ export async function postJournalEntry(input: {
   const accountIds = [...new Set(input.lines.map((line) => line.accountId))];
 
   return db.transaction(async (tx) => {
+    await assertCompanyPermission(tx, input.companyId, input.actorUserId, "accounting.write");
     const [entry] = await tx
       .select({ id: journalEntries.id, entryDate: journalEntries.entryDate, status: journalEntries.status })
       .from(journalEntries)
