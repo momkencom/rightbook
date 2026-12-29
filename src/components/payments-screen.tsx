@@ -41,11 +41,17 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
   const [error,setError]=useState("");
 
   const loadCompanyData = useCallback(async (id:string) => {
-    const [master,docs,pays]=await Promise.all([
-      fetch("/api/master-data?companyId="+encodeURIComponent(id)).then((r)=>r.json()),
-      fetch(documentEndpoint+"?companyId="+encodeURIComponent(id)+"&limit=100").then((r)=>r.json()),
-      fetch(paymentEndpoint+"?companyId="+encodeURIComponent(id)+"&limit=100").then((r)=>r.json()),
+    const [masterResponse,docsResponse,paysResponse]=await Promise.all([
+      fetch("/api/master-data?companyId="+encodeURIComponent(id)),
+      fetch(documentEndpoint+"?companyId="+encodeURIComponent(id)+"&limit=100"),
+      fetch(paymentEndpoint+"?companyId="+encodeURIComponent(id)+"&limit=100"),
     ]);
+    const [master,docs,pays]=await Promise.all([
+      masterResponse.json(),docsResponse.json(),paysResponse.json(),
+    ]);
+    if(!masterResponse.ok)throw new Error(master.error??"تعذر تحميل بيانات الحسابات.");
+    if(!docsResponse.ok)throw new Error(docs.error??"تعذر تحميل المستندات المفتوحة.");
+    if(!paysResponse.ok)throw new Error(pays.error??"تعذر تحميل سجل السندات.");
     const partyRows=(isReceipt?master.data?.customers:master.data?.vendors)??[];
     const documentRows=(isReceipt?docs.invoices?.rows:docs.bills?.rows)??[];
     setParties(partyRows);
