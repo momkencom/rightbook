@@ -24,8 +24,10 @@ All routes below require the RightBook session cookie except login and health ch
 - POST /api/purchasing/bills
 - GET /api/purchasing/bills/{billId}?companyId=...
 - POST /api/purchasing/bills/{billId}/post
+- GET /api/sales/customer-payments?companyId=...&limit=50&offset=0
 - POST /api/sales/customer-payments
 - POST /api/sales/customer-payments/{paymentId}/post
+- GET /api/purchasing/vendor-payments?companyId=...&limit=50&offset=0
 - POST /api/purchasing/vendor-payments
 - POST /api/purchasing/vendor-payments/{paymentId}/post
 
