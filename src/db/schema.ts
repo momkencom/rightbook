@@ -550,5 +550,6 @@ export const schema = {
   journalEntries, journalLines, customers, vendors, taxCodes, items, salesQuotes,
   salesQuoteLines, salesInvoices, salesInvoiceLines, purchaseBills, purchaseBillLines,
   customerPayments, customerPaymentAllocations, vendorPayments, vendorPaymentAllocations,
-  warehouses, inventoryBalances, inventoryMovements,\n  bankAccounts, bankTransactions, bankReconciliations, bankReconciliationTransactions, auditEvents,
+  warehouses, inventoryBalances, inventoryMovements,
+  bankAccounts, bankTransactions, bankReconciliations, bankReconciliationTransactions, auditEvents,
 };
