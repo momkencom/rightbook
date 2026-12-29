@@ -7,6 +7,7 @@ import { RefreshCw } from "lucide-react";
 type Company = { id: string; name: string; baseCurrency: string };
 type LedgerAccount = { id: string; code: string; name: string; type: string };
 type BankAccount = { id: string; name: string; bankName?: string; accountNumberLast4?: string; currency: string; ledgerAccountId: string; ledgerAccountName: string };
+const initialTransactionDate = new Date().toISOString().slice(0, 10);
 type BankTransaction = { id: string; transactionDate: string; description: string; reference?: string; direction: string; amount: string; status: string; externalId: string };
 
 export function BankingScreen() {
