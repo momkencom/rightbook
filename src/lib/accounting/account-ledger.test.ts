@@ -25,3 +25,14 @@ test("account ledger rejects malformed amounts and dates", () => {
     { entryDate: "bad-date", entryNumber: "JE-1", description: "Bad", debit: "10.0000", credit: "0.0000" },
   ]), /valid date/);
 });
+
+test("period ledger preserves the opening balance from earlier movements", () => {
+  const report = buildAccountLedger("debit", [
+    { entryDate: "2026-01-01", entryNumber: "JE-1", description: "Opening", debit: "100.0000", credit: "0.0000" },
+    { entryDate: "2026-02-01", entryNumber: "JE-2", description: "Period receipt", debit: "25.0000", credit: "0.0000" },
+  ], "2026-02-01");
+  assert.equal(report.openingBalance, "100.0000");
+  assert.equal(report.rows.length, 1);
+  assert.equal(report.rows[0].runningBalance, "125.0000");
+  assert.equal(report.debitTotal, "25.0000");
+});
