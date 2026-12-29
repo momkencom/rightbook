@@ -27,7 +27,7 @@
 - [ ] Stock movements, valuation and purchase orders
 
 ## Batch 5 — Reporting and controls
-- [ ] Trial balance, profit and loss, balance sheet and cash flow
+- [x] Trial balance, profit and loss and balance sheet calculations and company-scoped ledger queries\n- [ ] Cash flow statement and comparative reporting
 - [ ] Audit log, roles and permission matrix
 - [ ] Multi-currency revaluation and period close
 
