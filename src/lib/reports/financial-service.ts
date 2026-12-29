@@ -1,5 +1,6 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import { accounts, companies, journalEntries, journalLines, organizationMembers } from "@/db/schema";
 import {
   buildBalanceSheet, buildProfitAndLoss, buildTrialBalance,
@@ -7,12 +8,7 @@ import {
 } from "./financial-statements";
 
 async function assertMember(companyId: string, actorUserId: string) {
-  const [company] = await db.select({ organizationId: companies.organizationId }).from(companies)
-    .where(eq(companies.id, companyId));
-  if (!company) throw new Error("Company not found.");
-  const [member] = await db.select({ id: organizationMembers.id }).from(organizationMembers)
-    .where(and(eq(organizationMembers.organizationId, company.organizationId), eq(organizationMembers.userId, actorUserId)));
-  if (!member) throw new Error("Actor is not a member of the owning organization.");
+  await db.transaction(async (tx) => assertCompanyPermission(tx, companyId, actorUserId, "reports.read"));
 }
 
 function validDate(value: Date | string, label: string): Date {
