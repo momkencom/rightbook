@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 type Kind = "invoice" | "bill";
@@ -45,10 +45,6 @@ export function DocumentDetailScreen({ kind, documentId }: { kind: Kind; documen
   const title = kind === "invoice" ? "فاتورة المبيعات" : "فاتورة المشتريات";
   const parties = kind === "invoice" ? masterData.customers : masterData.vendors;
   const editable = detail?.status === "draft";
-  const totals = useMemo(() => {
-    const subtotal = lines.reduce((sum, line) => sum + (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0), 0);
-    return subtotal.toFixed(4);
-  }, [lines]);
 
   useEffect(() => {
     let active = true;
@@ -114,6 +110,32 @@ export function DocumentDetailScreen({ kind, documentId }: { kind: Kind; documen
     } : line));
   }
 
+  async function cancelEditing() {
+    setEditing(false);
+    setError("");
+    if (!companyId) return;
+    try {
+      const response = await fetch(endpoint + documentId + "?companyId=" + encodeURIComponent(companyId));
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "تعذر استعادة بيانات المستند.");
+      const record = (kind === "invoice" ? result.data.invoice : result.data.bill) as Detail;
+      setDetail(record);
+      setDocumentNumber(kind === "invoice" ? record.invoiceNumber ?? "" : record.billNumber ?? "");
+      setVendorReference(record.vendorReference ?? "");
+      setPartyId(kind === "invoice" ? record.customerId ?? "" : record.vendorId ?? "");
+      setIssueDate(record.issueDate.slice(0, 10));
+      setDueDate(record.dueDate.slice(0, 10));
+      setCurrency(record.currency);
+      setMemo(record.memo ?? "");
+      setLines(result.data.lines.map((line: DetailLine) => ({
+        description: line.description, quantity: line.quantity, unitPrice: line.unitPrice,
+        itemId: line.itemId ?? "", taxCodeId: line.taxCodeId ?? "",
+      })));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر استعادة بيانات المستند.");
+    }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!detail || !companyId) return;
@@ -168,7 +190,7 @@ export function DocumentDetailScreen({ kind, documentId }: { kind: Kind; documen
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div><h2 className="text-lg font-bold">{documentNumber || "—"}</h2><p className="mt-1 text-xs text-[#89958f]">{kind === "invoice" ? detail.customerName : detail.vendorName} · {detail.status}</p></div>
                 {editable && !editing && <button type="button" onClick={() => setEditing(true)} className="h-10 rounded-xl bg-[#087f5b] px-4 text-xs font-bold text-white">تعديل المسودة</button>}
-                {editing && <div className="flex gap-2"><button type="button" onClick={() => setEditing(false)} className="h-10 rounded-xl border border-[#e1e9e4] px-4 text-xs">إلغاء</button><button disabled={saving} className="h-10 rounded-xl bg-[#087f5b] px-5 text-xs font-bold text-white disabled:opacity-50">{saving ? "جارٍ الحفظ..." : "حفظ التعديلات"}</button></div>}
+                {editing && <div className="flex gap-2"><button type="button" onClick={() => void cancelEditing()} className="h-10 rounded-xl border border-[#e1e9e4] px-4 text-xs">إلغاء</button><button disabled={saving} className="h-10 rounded-xl bg-[#087f5b] px-5 text-xs font-bold text-white disabled:opacity-50">{saving ? "جارٍ الحفظ..." : "حفظ التعديلات"}</button></div>}
               </div>
               {!editable && <p className="mb-4 rounded-xl bg-[#f8faf9] p-3 text-xs text-[#65756d]">هذا المستند غير قابل للتحرير بعد الترحيل. استخدم إجراء عكس القيد عند الحاجة إلى تصحيح محاسبي.</p>}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -195,7 +217,7 @@ export function DocumentDetailScreen({ kind, documentId }: { kind: Kind; documen
               </div>
             </section>
             <section className="rounded-2xl border border-[#e5ece7] bg-white p-5">
-              <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4"><div><p className="text-xs text-[#89958f]">الإجمالي الحالي</p><p className="mt-1 font-bold">{detail.total} {detail.currency}</p></div><div><p className="text-xs text-[#89958f]">المسدد</p><p className="mt-1 font-bold">{detail.amountPaid} {detail.currency}</p></div><div><p className="text-xs text-[#89958f]">عدد البنود</p><p className="mt-1 font-bold">{lines.length}</p></div><div><p className="text-xs text-[#89958f]">مجموع البنود قبل الضريبة (تقديري)</p><p className="mt-1 font-bold">{totals} {currency}</p></div></div>
+              <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4"><div><p className="text-xs text-[#89958f]">الإجمالي الحالي</p><p className="mt-1 font-bold">{detail.total} {detail.currency}</p></div><div><p className="text-xs text-[#89958f]">المسدد</p><p className="mt-1 font-bold">{detail.amountPaid} {detail.currency}</p></div><div><p className="text-xs text-[#89958f]">عدد البنود</p><p className="mt-1 font-bold">{lines.length}</p></div><div><p className="text-xs text-[#89958f]">احتساب الإجمالي</p><p className="mt-1 font-bold">يُحدّث عند الحفظ</p></div></div>
             </section>
           </form>
         )}
