@@ -18,6 +18,17 @@
 - Header, lines and audit event are written in one transaction.
 - Draft creation does not post to the general ledger or alter receivable/payable balances.
 
+## Document posting invariants
+
+- Sales invoices post as debit accounts receivable, credit each item's configured income account, and credit the tax code's output-tax liability account where tax applies.
+- Purchase bills post as debit each item's configured expense account, debit the tax code's recoverable-tax asset account where tax applies, and credit accounts payable.
+- Posting requires an explicit company-scoped receivable/payable control account; account types are validated against their ledger roles.
+- Every line must reference an item with its corresponding income/expense account configured. Taxable lines require the relevant tax ledger account.
+- Journal lines are aggregated by account and validated with exact four-decimal arithmetic before any write.
+- Posting locks the source document, checks organization membership and an open accounting period, and writes the posted journal entry, journal lines, document status/timestamp and audit event in one transaction.
+- Posting is currently restricted to the company's base currency. Foreign-currency documents are rejected until exchange-rate accounting is implemented.
+- Repeated posting is rejected because only draft documents can be posted.
+
 ## Deliberately pending
 
-Issuing/recording documents and posting the related journal entries, applying and posting payments, enforcing allocation totals, credit notes, quote conversion, aging reports, and authenticated HTTP endpoints remain separate increments. Do not expose the service through unauthenticated routes.
+Payment posting, allocation limits and overpayment prevention, credit notes, quote conversion, aging reports, authenticated HTTP endpoints, migration generation and database integration tests remain separate increments. Do not expose the service through unauthenticated routes.
