@@ -58,7 +58,7 @@ export async function createCustomerPaymentDraft(input: {
   reference?: string; allocations: AllocationInput[];
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId, "purchasing.write");
+    await assertMember(tx, input.companyId, input.actorUserId, "sales.write");
     const [customer] = await tx.select({ id: customers.id }).from(customers).where(and(
       eq(customers.id, input.customerId), eq(customers.companyId, input.companyId), eq(customers.status, "active")));
     if (!customer) throw new Error("Active customer not found for this company.");
@@ -99,7 +99,7 @@ export async function createVendorPaymentDraft(input: {
   reference?: string; allocations: AllocationInput[];
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "purchasing.write");
     const [vendor] = await tx.select({ id: vendors.id }).from(vendors).where(and(
       eq(vendors.id, input.vendorId), eq(vendors.companyId, input.companyId), eq(vendors.status, "active")));
     if (!vendor) throw new Error("Active vendor not found for this company.");
@@ -142,7 +142,7 @@ export async function postCustomerPayment(input: {
       eq(customerPayments.id, input.paymentId), eq(customerPayments.companyId, input.companyId))).for("update");
     if (!payment) throw new Error("Customer payment not found for this company.");
     if (payment.status !== "draft") throw new Error("Only draft customer payments can be posted.");
-    const company = await assertMember(tx, input.companyId, input.actorUserId);
+    const company = await assertMember(tx, input.companyId, input.actorUserId, "sales.write");
     if (payment.currency !== company.baseCurrency) throw new Error("Foreign-currency payment posting is not supported until exchange-rate accounting is enabled.");
     await assertOpenPeriod(tx, input.companyId, payment.paymentDate);
     const allocations = await tx.select().from(customerPaymentAllocations).where(and(
@@ -196,7 +196,7 @@ export async function postVendorPayment(input: {
       eq(vendorPayments.id, input.paymentId), eq(vendorPayments.companyId, input.companyId))).for("update");
     if (!payment) throw new Error("Vendor payment not found for this company.");
     if (payment.status !== "draft") throw new Error("Only draft vendor payments can be posted.");
-    const company = await assertMember(tx, input.companyId, input.actorUserId);
+    const company = await assertMember(tx, input.companyId, input.actorUserId, "purchasing.write");
     if (payment.currency !== company.baseCurrency) throw new Error("Foreign-currency payment posting is not supported until exchange-rate accounting is enabled.");
     await assertOpenPeriod(tx, input.companyId, payment.paymentDate);
     const allocations = await tx.select().from(vendorPaymentAllocations).where(and(
