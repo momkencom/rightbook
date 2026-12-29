@@ -14,6 +14,22 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: rightbook
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rightbook"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rightbook
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,6 +40,8 @@ jobs:
       - run: npm install
       - run: npm run typecheck
       - run: npm run db:check
+      - run: npm run db:migrate
       - run: npm run lint
       - run: npm run test
+      - run: npm run test:integration
       - run: npm run build
