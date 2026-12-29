@@ -3,7 +3,7 @@ import test from "node:test";
 import { buildAccountLedger } from "./account-ledger";
 
 test("account ledger sorts movements and maintains a debit-normal running balance", () => {
-  const report = buildAccountLedger("asset", [
+  const report = buildAccountLedger("debit", [
     { entryDate: "2026-01-03", entryNumber: "JE-3", description: "Payment", debit: "0.0000", credit: "20.0000" },
     { entryDate: "2026-01-01", entryNumber: "JE-1", description: "Opening", debit: "100.0000", credit: "0.0000" },
     { entryDate: "2026-01-02", entryNumber: "JE-2", description: "Receipt", debit: "50.0000", credit: "0.0000" },
