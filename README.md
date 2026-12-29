@@ -29,7 +29,7 @@ npm install
 npm run dev
 ```
 
-Set `DATABASE_URL` to a PostgreSQL database before running database operations. The initial dashboard is a frontend foundation and does not yet post financial transactions.
+Set `DATABASE_URL` to a PostgreSQL database before running database operations. The dashboard remains illustrative until connected to a configured company. The domain services support transactional posting of sales invoices, purchase bills, customer receipts and vendor payments, subject to configured ledger accounts and open accounting periods.
 
 ## Checks
 
@@ -46,3 +46,4 @@ Financial posting must be implemented transactionally. Every posted journal entr
 ## License
 
 MIT
+\n\n## Implemented accounting workflows\n\n- Sales invoice and purchase bill posting to balanced general-ledger entries.\n- Customer receipt and vendor payment drafts with exact document allocations and over-allocation prevention.\n- Transactional payment posting with outstanding-balance updates and audit events.\n- Receivables and payables aging reports, kept separate by currency.\n- Foreign-currency posting remains disabled until exchange-rate accounting is delivered.\n
