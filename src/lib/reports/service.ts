@@ -1,17 +1,13 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import { companies, customers, organizationMembers, purchaseBills, salesInvoices, vendors } from "@/db/schema";
 import { buildAgingReport } from "./aging";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function assertMember(tx: Transaction, companyId: string, actorUserId: string) {
-  const [company] = await tx.select({ organizationId: companies.organizationId }).from(companies)
-    .where(eq(companies.id, companyId));
-  if (!company) throw new Error("Company not found.");
-  const [member] = await tx.select({ id: organizationMembers.id }).from(organizationMembers)
-    .where(and(eq(organizationMembers.organizationId, company.organizationId), eq(organizationMembers.userId, actorUserId)));
-  if (!member) throw new Error("Actor is not a member of the owning organization.");
+async function assertMember(tx: Transaction, companyId: string, actorUserId: string, permission: Permission) {
+  await assertCompanyPermission(tx, companyId, actorUserId, permission);
 }
 
 function reportsByCurrency<T extends { currency: string }>(
@@ -29,7 +25,7 @@ function reportsByCurrency<T extends { currency: string }>(
 export async function getReceivablesAging(input: {
   companyId: string; actorUserId: string; asOfDate: Date | string;
 }) {
-  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId, "reports.read"));
   const rows = await db.select({
     id: salesInvoices.id, partyId: customers.id, partyName: customers.displayName,
     documentNumber: salesInvoices.invoiceNumber, dueDate: salesInvoices.dueDate,
@@ -47,7 +43,7 @@ export async function getReceivablesAging(input: {
 export async function getPayablesAging(input: {
   companyId: string; actorUserId: string; asOfDate: Date | string;
 }) {
-  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId, "reports.read"));
   const rows = await db.select({
     id: purchaseBills.id, partyId: vendors.id, partyName: vendors.displayName,
     documentNumber: purchaseBills.billNumber, dueDate: purchaseBills.dueDate,
