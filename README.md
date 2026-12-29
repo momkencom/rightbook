@@ -26,6 +26,8 @@ RightBook is an open, multilingual business accounting and financial management 
 ```bash
 cp .env.example .env.local
 npm install
+# Configure the RIGHTBOOK_OWNER_* values in .env.local, then run once:
+npm run bootstrap:owner
 npm run dev
 ```
 
@@ -47,3 +49,8 @@ Financial posting must be implemented transactionally. Every posted journal entr
 
 MIT
 \n\n## Implemented accounting workflows\n\n- Sales invoice and purchase bill posting to balanced general-ledger entries.\n- Customer receipt and vendor payment drafts with exact document allocations and over-allocation prevention.\n- Transactional payment posting with outstanding-balance updates and audit events.\n- Receivables and payables aging reports, kept separate by currency.\n- Foreign-currency posting remains disabled until exchange-rate accounting is delivered.\n
+## Authentication and first-time setup
+
+RightBook includes email/password login, opaque random session tokens stored only as SHA-256 hashes, HttpOnly/SameSite cookies, 30-day expiry, logout revocation and account-level login throttling. The dashboard redirects unauthenticated users to `/login`. There is no public self-registration endpoint. Configure the owner bootstrap variables in `.env.local` and run `npm run bootstrap:owner` once to create the first owner, organization, company, default chart of accounts and an open fiscal period. Use a unique password of at least 12 characters; do not commit `.env.local`.
+
+The current API surface exposes authentication routes only. Accounting, sales, inventory and banking services remain server-side modules until authenticated business endpoints and permission checks are added.
