@@ -61,7 +61,6 @@ export function DocumentDetailScreen({ kind, documentId }: { kind: Kind; documen
   useEffect(() => {
     if (!companyId) return;
     let active = true;
-    setLoading(true);
     Promise.all([
       fetch("/api/master-data?companyId=" + encodeURIComponent(companyId)).then(async (response) => {
         const result = await response.json();
