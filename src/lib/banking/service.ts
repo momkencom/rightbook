@@ -199,3 +199,31 @@ export async function reconcileBankStatement(input: {
     return { reconciliationId: reconciliation.id, ...result, transactionCount: candidates.length };
   });
 }
+
+export async function listBankAccounts(input: { companyId: string; actorUserId: string }) {
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  return db.select({
+    id: bankAccounts.id, name: bankAccounts.name, bankName: bankAccounts.bankName,
+    accountNumberLast4: bankAccounts.accountNumberLast4, currency: bankAccounts.currency,
+    openingBalance: bankAccounts.openingBalance, active: bankAccounts.active,
+    ledgerAccountId: bankAccounts.ledgerAccountId, ledgerAccountName: accounts.name,
+  }).from(bankAccounts).innerJoin(accounts, and(
+    eq(accounts.id, bankAccounts.ledgerAccountId), eq(accounts.companyId, bankAccounts.companyId),
+  )).where(eq(bankAccounts.companyId, input.companyId)).orderBy(asc(bankAccounts.name));
+}
+
+export async function listBankTransactions(input: {
+  companyId: string; actorUserId: string; bankAccountId: string; limit?: number; offset?: number;
+}) {
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  const [account] = await db.select({ id: bankAccounts.id }).from(bankAccounts).where(and(
+    eq(bankAccounts.id, input.bankAccountId), eq(bankAccounts.companyId, input.companyId),
+  ));
+  if (!account) throw new Error("Bank account not found for this company.");
+  const limit = Math.min(Math.max(input.limit ?? 100, 1), 500);
+  const offset = Math.max(input.offset ?? 0, 0);
+  const rows = await db.select().from(bankTransactions).where(and(
+    eq(bankTransactions.companyId, input.companyId), eq(bankTransactions.bankAccountId, account.id),
+  )).orderBy(desc(bankTransactions.transactionDate), desc(bankTransactions.id)).limit(limit).offset(offset);
+  return { rows, limit, offset };
+}
