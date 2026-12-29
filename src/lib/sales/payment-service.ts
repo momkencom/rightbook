@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
   accounts, accountingPeriods, auditEvents, companies, customerPaymentAllocations,
-  customerPayments, customers, journalEntries, journalLines, organizationMembers,
+  customerPayments, customers, journalEntries, journalLines,
   purchaseBills, salesInvoices, vendorPaymentAllocations, vendorPayments, vendors,
 } from "@/db/schema";
 import { buildCustomerPaymentJournalLines, buildVendorPaymentJournalLines, validatePaymentAllocations } from "./payments";
