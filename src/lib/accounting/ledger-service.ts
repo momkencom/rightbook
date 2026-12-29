@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, eq, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, companies, journalEntries, journalLines, organizationMembers } from "@/db/schema";
 import { buildAccountLedger } from "./account-ledger";
@@ -35,10 +35,8 @@ export async function getAccountLedger(input: {
     eq(journalLines.accountId, account.id),
     lte(journalEntries.entryDate, endDate),
   ];
-  if (input.startDate !== undefined) {
-    const startDate = parseDate(input.startDate, "Start date");
-    if (startDate > endDate) throw new Error("Start date cannot be after end date.");
-    conditions.push(gte(journalEntries.entryDate, startDate));
+  if (input.startDate !== undefined && parseDate(input.startDate, "Start date") > endDate) {
+    throw new Error("Start date cannot be after end date.");
   }
   const movements = await db.select({
     entryDate: journalEntries.entryDate,
