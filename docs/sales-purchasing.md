@@ -46,3 +46,12 @@ Aging queries are company-scoped and membership-checked. Outstanding balances ar
 ## Customer and vendor statements
 
 Authenticated statements are company-, party- and currency-scoped. They include issued/recorded, partially paid and paid documents, plus posted receipts/payments through the selected end date. The opening balance includes prior activity; period rows show debit, credit and running balance. Unapplied payment amounts remain visible as credit/prepayment balances.
+
+
+## Master-data lifecycle
+
+- Customers, vendors, items and tax codes support non-destructive archive and reactivation through a company-scoped API.
+- Archive/restore requires the `master_data.write` permission and records an audit event in the same database transaction.
+- Archiving changes only the active/status flag. It does not delete or rewrite historical invoices, bills, payment allocations, inventory movements, journal entries or statement history.
+- Existing draft creation validation requires active customer/vendor, item and tax-code references, so archived records cannot be selected for new drafts.
+- Existing records remain queryable for history and reporting; reactivation makes the record available for new operations again.
