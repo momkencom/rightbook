@@ -13,6 +13,7 @@ type AgingBucket = "current" | "days1To30" | "days31To60" | "days61To90" | "over
 export type AgingRow = {
   id: string;
   partyId: string;
+  partyName?: string;
   documentNumber: string;
   dueDate: string;
   daysPastDue: number;
