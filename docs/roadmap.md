@@ -49,7 +49,8 @@
 - [x] Owner/admin member role management API and Arabic settings screen
 - [x] Arabic paginated audit-log UI and receipt/vendor payment workspaces with multi-document allocation
 - [x] Transactional edit endpoints for draft sales invoices and purchase bills, including line replacement, totals recalculation, tenant/role checks and audit events
-- [ ] Member invitations, master-data edit/archive and full document detail screens
+- [ ] Member invitations and master-data edit/archive
+- [x] Invoice and bill detail routes with multi-line draft editing, line item/tax-code preservation, and links from document registers
 - [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
