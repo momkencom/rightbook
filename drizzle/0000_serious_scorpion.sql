@@ -505,6 +505,8 @@ CREATE UNIQUE INDEX "vendors_company_code_uq" ON "vendors" USING btree ("company
 CREATE UNIQUE INDEX "vendors_id_company_uq" ON "vendors" USING btree ("id","company_id");--> statement-breakpoint
 CREATE INDEX "vendors_company_name_idx" ON "vendors" USING btree ("company_id","display_name");--> statement-breakpoint
 CREATE UNIQUE INDEX "warehouses_company_code_uq" ON "warehouses" USING btree ("company_id","code");--> statement-breakpoint
+
+CREATE UNIQUE INDEX "warehouses_id_company_uq" ON "warehouses" USING btree ("id","company_id");--> statement-breakpoint
 ALTER TABLE "accounting_periods" ADD CONSTRAINT "accounting_periods_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "accounts" ADD CONSTRAINT "accounts_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_events" ADD CONSTRAINT "audit_events_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -563,6 +565,4 @@ ALTER TABLE "vendor_payments" ADD CONSTRAINT "vendor_payments_company_id_compani
 ALTER TABLE "vendor_payments" ADD CONSTRAINT "vendor_payments_journal_entry_company_fk" FOREIGN KEY ("journal_entry_id","company_id") REFERENCES "public"."journal_entries"("id","company_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vendor_payments" ADD CONSTRAINT "vendor_payments_vendor_company_fk" FOREIGN KEY ("vendor_id","company_id") REFERENCES "public"."vendors"("id","company_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vendors" ADD CONSTRAINT "vendors_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "warehouses" ADD CONSTRAINT "warehouses_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-
-CREATE UNIQUE INDEX "warehouses_id_company_uq" ON "warehouses" USING btree ("id","company_id");
+ALTER TABLE "warehouses" ADD CONSTRAINT "warehouses_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;
