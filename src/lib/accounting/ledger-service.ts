@@ -1,6 +1,6 @@
 import { and, asc, eq, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
+import { assertCompanyPermission } from "@/lib/auth/permissions";
 import { accounts, companies, journalEntries, journalLines, organizationMembers } from "@/db/schema";
 import { buildAccountLedger } from "./account-ledger";
 
