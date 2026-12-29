@@ -15,7 +15,8 @@ test("account ledger sorts movements and maintains a debit-normal running balanc
 
 test("credit-normal ledger reports negative balances when debits exceed credits", () => {
   const report = buildAccountLedger("credit", [
-    { entryDate: "2026-01-01", entryNumber: "JE-1", description: "Debit adjustment", debit: "15.0000", credit: "0.0000" },\n    { entryDate: "2026-01-02", entryNumber: "JE-2", description: "Credit adjustment", debit: "0.0000", credit: "5.0000" },
+    { entryDate: "2026-01-01", entryNumber: "JE-1", description: "Debit adjustment", debit: "15.0000", credit: "0.0000" },
+    { entryDate: "2026-01-02", entryNumber: "JE-2", description: "Credit adjustment", debit: "0.0000", credit: "5.0000" },
   ]);
   assert.equal(report.endingBalance, "-10.0000");
 });
