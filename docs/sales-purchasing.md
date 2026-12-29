@@ -29,7 +29,20 @@
 - Posting is currently restricted to the company's base currency. Foreign-currency documents are rejected until exchange-rate accounting is implemented.
 - Repeated posting is rejected because only draft documents can be posted.
 
-## Deliberately pending
+## Payment posting and allocation
 
-Payment posting, allocation limits and overpayment prevention, credit notes, quote conversion, aging reports, authenticated HTTP endpoints, migration generation and database integration tests remain separate increments. Do not expose the service through unauthenticated routes.
-\n\n## Payment posting and allocation\n\n- Customer receipts and vendor payments are created as drafts with one or more document allocations. Duplicate document allocations are rejected.\n- Allocation totals must equal the payment amount; every allocation must be positive and no greater than the document's current outstanding balance.\n- Customer receipts may only allocate to issued or partially paid invoices belonging to the same customer, company and currency. Vendor payments follow the equivalent recorded-bill rules.\n- Posting re-locks the payment and allocated documents, rechecks outstanding balances, company membership, open accounting period and base currency, and validates cash/control account ownership and types.\n- Customer receipts debit cash/bank and credit receivables. Vendor payments debit payables and credit cash/bank. Journal entry, allocation balance updates, payment status, journal link and audit event are committed in one transaction.\n- A payment cannot be posted twice. Foreign-currency payment posting remains disabled until exchange-rate accounting is implemented.\n\n## Receivables and payables aging\n\nAging queries are company-scoped and membership-checked. Outstanding balances are reported separately per currency to avoid invalid cross-currency aggregation. Buckets are current, 1–30, 31–60, 61–90 and over 90 days past due. Fully settled documents are excluded.
+- Customer receipts and vendor payments are created as drafts with one or more document allocations. Duplicate document allocations are rejected.
+- Allocation totals must equal the payment amount; every allocation must be positive and no greater than the document's current outstanding balance.
+- Customer receipts may only allocate to issued or partially paid invoices belonging to the same customer, company and currency. Vendor payments follow the equivalent recorded-bill rules.
+- Posting re-locks the payment and allocated documents, rechecks outstanding balances, company membership, open accounting period and base currency, and validates cash/control account ownership and types.
+- Customer receipts debit cash/bank and credit receivables. Vendor payments debit payables and credit cash/bank. Journal entry, allocation balance updates, payment status, journal link and audit event are committed in one transaction.
+- A payment cannot be posted twice. Foreign-currency payment posting remains disabled until exchange-rate accounting is implemented.
+- The Arabic receipt and vendor-payment workspaces support selecting multiple open invoices/bills, entering a separate allocation per document, and calculating the payment total using exact four-decimal integer arithmetic.
+
+## Receivables and payables aging
+
+Aging queries are company-scoped and membership-checked. Outstanding balances are reported separately per currency to avoid invalid cross-currency aggregation. Buckets are current, 1–30, 31–60, 61–90 and over 90 days past due. Fully settled documents are excluded.
+
+## Customer and vendor statements
+
+Authenticated statements are company-, party- and currency-scoped. They include issued/recorded, partially paid and paid documents, plus posted receipts/payments through the selected end date. The opening balance includes prior activity; period rows show debit, credit and running balance. Unapplied payment amounts remain visible as credit/prepayment balances.
