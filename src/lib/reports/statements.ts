@@ -26,7 +26,7 @@ export type PartyStatement = {
 };
 
 function toUnits(value: string): bigint {
-  if (!/^(0|[1-9]\\d*)(\\.\\d{1,4})?$/.test(value)) throw new Error("Invalid statement amount.");
+  if (!/^(0|[1-9]\d*)(\.\d{1,4})?$/.test(value)) throw new Error("Invalid statement amount.");
   const [whole, fraction = ""] = value.split(".");
   return BigInt(whole) * 10_000n + BigInt(fraction.padEnd(4, "0"));
 }
@@ -38,7 +38,7 @@ function fromUnits(value: bigint): string {
 }
 
 function dateKey(value: Date | string): string {
-  if (typeof value === "string" && !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) throw new Error("Statement dates must be valid.");
+  if (typeof value === "string" && !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Statement dates must be valid.");
   const date = value instanceof Date ? value : new Date(value + "T00:00:00.000Z");
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== (typeof value === "string" ? value : date.toISOString().slice(0, 10))) throw new Error("Statement dates must be valid.");
   return date.toISOString().slice(0, 10);
