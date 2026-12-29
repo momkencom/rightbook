@@ -7,6 +7,7 @@ import { RefreshCw, Warehouse } from "lucide-react";
 type Company = { id: string; name: string; baseCurrency: string };
 type Item = { id: string; name: string; kind: string; purchasePrice: string };
 type WarehouseRow = { id: string; code: string; name: string; active: boolean };
+const initialMovementDate = new Date().toISOString().slice(0, 10);
 type BalanceRow = { itemId: string; itemName: string; sku: string; warehouseId: string; warehouseName: string; quantityOnHand: string; averageUnitCost: string; inventoryValue: string };
 
 export function InventoryScreen() {
@@ -22,7 +23,7 @@ export function InventoryScreen() {
   const [movementType, setMovementType] = useState<"receipt" | "issue">("receipt");
   const [quantity, setQuantity] = useState("1.0000");
   const [unitCost, setUnitCost] = useState("0.0000");
-  const [movementDate, setMovementDate] = useState(new Date().toISOString().slice(0, 10));
+  const [movementDate, setMovementDate] = useState(initialMovementDate);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
