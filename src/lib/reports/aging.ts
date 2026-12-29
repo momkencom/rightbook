@@ -66,7 +66,7 @@ export function buildAgingReport(documents: AgingInput[], asOfDate: Date | strin
     const bucket = bucketFor(daysPastDue);
     buckets[bucket] += outstanding;
     rows.push({
-      id: document.id, partyId: document.partyId, documentNumber: document.documentNumber,
+      id: document.id, partyId: document.partyId, partyName: document.partyName, documentNumber: document.documentNumber,
       dueDate: new Date(due).toISOString().slice(0, 10), daysPastDue,
       outstanding: format(outstanding), bucket,
     });
