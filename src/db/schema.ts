@@ -243,8 +243,11 @@ export const salesInvoices = pgTable("sales_invoices", {
   memo: text("memo"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   issuedAt: timestamp("issued_at", { withTimezone: true }),
+  journalEntryId: uuid("journal_entry_id"),
 }, (table) => [
   uniqueIndex("sales_invoices_company_number_uq").on(table.companyId, table.invoiceNumber),
+  uniqueIndex("sales_invoices_journal_entry_uq").on(table.companyId, table.journalEntryId),
+  foreignKey({ columns: [table.journalEntryId, table.companyId], foreignColumns: [journalEntries.id, journalEntries.companyId], name: "sales_invoices_journal_entry_company_fk" }),
   uniqueIndex("sales_invoices_id_company_uq").on(table.id, table.companyId),
   foreignKey({ columns: [table.customerId, table.companyId], foreignColumns: [customers.id, customers.companyId], name: "sales_invoices_customer_company_fk" }),
   index("sales_invoices_company_date_idx").on(table.companyId, table.issueDate),
@@ -291,8 +294,11 @@ export const purchaseBills = pgTable("purchase_bills", {
   memo: text("memo"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   recordedAt: timestamp("recorded_at", { withTimezone: true }),
+  journalEntryId: uuid("journal_entry_id"),
 }, (table) => [
   uniqueIndex("purchase_bills_company_number_uq").on(table.companyId, table.billNumber),
+  uniqueIndex("purchase_bills_journal_entry_uq").on(table.companyId, table.journalEntryId),
+  foreignKey({ columns: [table.journalEntryId, table.companyId], foreignColumns: [journalEntries.id, journalEntries.companyId], name: "purchase_bills_journal_entry_company_fk" }),
   uniqueIndex("purchase_bills_id_company_uq").on(table.id, table.companyId),
   foreignKey({ columns: [table.vendorId, table.companyId], foreignColumns: [vendors.id, vendors.companyId], name: "purchase_bills_vendor_company_fk" }),
   index("purchase_bills_company_date_idx").on(table.companyId, table.issueDate),
