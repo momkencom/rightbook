@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, inArray, lt, lte } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
   accounts, auditEvents, bankAccounts, bankReconciliationTransactions,
   bankReconciliations, bankTransactions, companies, journalEntries,
@@ -26,13 +27,10 @@ function validDate(value: Date | string): Date {
   return date;
 }
 
-async function assertMember(tx: Transaction, companyId: string, actorUserId: string) {
-  const [company] = await tx.select({ organizationId: companies.organizationId, baseCurrency: companies.baseCurrency })
-    .from(companies).where(eq(companies.id, companyId));
+async function assertMember(tx: Transaction, companyId: string, actorUserId: string, permission: Permission) {
+  await assertCompanyPermission(tx, companyId, actorUserId, permission);
+  const [company] = await tx.select({ baseCurrency: companies.baseCurrency }).from(companies).where(eq(companies.id, companyId));
   if (!company) throw new Error("Company not found.");
-  const [member] = await tx.select({ id: organizationMembers.id }).from(organizationMembers)
-    .where(and(eq(organizationMembers.organizationId, company.organizationId), eq(organizationMembers.userId, actorUserId)));
-  if (!member) throw new Error("Actor is not a member of the owning organization.");
   return company;
 }
 
@@ -41,7 +39,7 @@ export async function createBankAccount(input: {
   bankName?: string; accountNumberLast4?: string; currency: string; openingBalance?: string;
 }) {
   return db.transaction(async (tx) => {
-    const company = await assertMember(tx, input.companyId, input.actorUserId);
+    const company = await assertMember(tx, input.companyId, input.actorUserId, "banking.write");
     if (input.currency !== company.baseCurrency) throw new Error("Foreign-currency bank accounts require exchange-rate accounting, which is not enabled yet.");
     if (!input.name.trim()) throw new Error("Bank account name is required.");
     units(input.openingBalance ?? "0.0000");
@@ -67,7 +65,7 @@ export async function importBankTransactions(input: {
   companyId: string; actorUserId: string; bankAccountId: string; transactions: ImportedBankTransaction[];
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "banking.write");
     const [bankAccount] = await tx.select({ id: bankAccounts.id, active: bankAccounts.active })
       .from(bankAccounts).where(and(eq(bankAccounts.id, input.bankAccountId), eq(bankAccounts.companyId, input.companyId))).for("update");
     if (!bankAccount || !bankAccount.active) throw new Error("Active bank account not found for this company.");
@@ -100,7 +98,7 @@ export async function matchBankTransaction(input: {
   companyId: string; actorUserId: string; bankTransactionId: string; journalEntryId: string;
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "banking.write");
     const [reference] = await tx.select({ bankAccountId: bankTransactions.bankAccountId }).from(bankTransactions).where(and(
       eq(bankTransactions.id, input.bankTransactionId), eq(bankTransactions.companyId, input.companyId)));
     if (!reference) throw new Error("Bank transaction not found for this company.");
@@ -141,7 +139,7 @@ export async function reconcileBankStatement(input: {
   statementDate: Date | string; statementEndingBalance: string; bankTransactionIds: string[];
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "banking.write");
     const [bankAccount] = await tx.select().from(bankAccounts).where(and(
       eq(bankAccounts.id, input.bankAccountId), eq(bankAccounts.companyId, input.companyId),
       eq(bankAccounts.active, true))).for("update");
@@ -198,7 +196,7 @@ export async function reconcileBankStatement(input: {
 }
 
 export async function listBankAccounts(input: { companyId: string; actorUserId: string }) {
-  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId, "banking.read"));
   return db.select({
     id: bankAccounts.id, name: bankAccounts.name, bankName: bankAccounts.bankName,
     accountNumberLast4: bankAccounts.accountNumberLast4, currency: bankAccounts.currency,
@@ -212,7 +210,7 @@ export async function listBankAccounts(input: { companyId: string; actorUserId: 
 export async function listBankTransactions(input: {
   companyId: string; actorUserId: string; bankAccountId: string; limit?: number; offset?: number;
 }) {
-  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId, "banking.read"));
   const [account] = await db.select({ id: bankAccounts.id }).from(bankAccounts).where(and(
     eq(bankAccounts.id, input.bankAccountId), eq(bankAccounts.companyId, input.companyId),
   ));
