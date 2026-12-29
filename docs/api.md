@@ -1,0 +1,55 @@
+# Authenticated API surface
+
+All routes below require the RightBook session cookie except login and health checks. Company-scoped services validate that the session user belongs to the organization that owns the requested company. The current implementation returns JSON and does not yet provide full CRUD/update/delete coverage.
+
+## Authentication
+- POST /api/auth/login
+- POST /api/auth/logout
+- GET /api/auth/me
+- GET /api/companies
+
+## Master data
+- GET /api/master-data?companyId=...
+- POST /api/master-data/customers
+- POST /api/master-data/vendors
+- POST /api/master-data/items
+- POST /api/master-data/tax-codes
+
+## Sales and purchasing
+- POST /api/sales/invoices
+- POST /api/sales/invoices/{invoiceId}/post
+- POST /api/purchasing/bills
+- POST /api/purchasing/bills/{billId}/post
+- POST /api/sales/customer-payments
+- POST /api/sales/customer-payments/{paymentId}/post
+- POST /api/purchasing/vendor-payments
+- POST /api/purchasing/vendor-payments/{paymentId}/post
+
+## Accounting and reports
+- GET /api/accounting/accounts/{accountId}/ledger?companyId=...&endDate=...&startDate=...
+- POST /api/accounting/journal-entries/{journalEntryId}/reverse
+- GET /api/reports/trial-balance?companyId=...&asOfDate=...
+- GET /api/reports/profit-and-loss?companyId=...&startDate=...&endDate=...
+- GET /api/reports/balance-sheet?companyId=...&asOfDate=...
+- GET /api/reports/aging/receivables?companyId=...&asOfDate=...
+- GET /api/reports/aging/payables?companyId=...&asOfDate=...
+
+## Banking
+- POST /api/banking/accounts
+- POST /api/banking/accounts/{bankAccountId}/transactions/import
+- POST /api/banking/transactions/{bankTransactionId}/match
+- POST /api/banking/accounts/{bankAccountId}/reconcile
+
+## Inventory
+- POST /api/inventory/warehouses
+- POST /api/inventory/receipts
+- POST /api/inventory/issues
+- GET /api/inventory/balances?companyId=...&warehouseId=...
+
+## Known API gaps
+- Customer/vendor/item/tax-code update and archive endpoints.
+- Bank account and bank transaction listing endpoints; CSV/OFX/QIF parsers and feeds.
+- Purchase orders, transfers, stock counts, inventory-to-ledger posting and COGS automation.
+- Role/permission enforcement beyond organization membership.
+- Pagination, idempotency keys for write APIs, structured error codes, OpenAPI generation and API integration tests.
+- Full operational web screens and live dashboard data binding.
