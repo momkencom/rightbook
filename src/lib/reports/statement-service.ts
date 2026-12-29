@@ -1,8 +1,6 @@
-import { and, eq, lte } from "drizzle-orm";
+import { and, eq, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
-import {
-  customerPayments, customers, purchaseBills, vendorPayments, vendors, salesInvoices,
-} from "@/db/schema";
+import { customerPayments, customers, purchaseBills, vendorPayments, vendors, salesInvoices } from "@/db/schema";
 import { assertCompanyPermission } from "@/lib/auth/permissions";
 import { buildPartyStatement } from "./statements";
 
@@ -27,8 +25,7 @@ export async function getCustomerStatement(input: {
     }).from(salesInvoices).where(and(
       eq(salesInvoices.companyId, input.companyId), eq(salesInvoices.customerId, input.customerId),
       eq(salesInvoices.currency, input.currency), lte(salesInvoices.issueDate, cutoff),
-      // Draft and void documents are intentionally excluded from a ledger statement.
-      eq(salesInvoices.status, "issued"),
+      inArray(salesInvoices.status, ["issued", "partially_paid", "paid"]),
     )),
     db.select({
       id: customerPayments.id, number: customerPayments.paymentNumber,
@@ -39,25 +36,13 @@ export async function getCustomerStatement(input: {
       eq(customerPayments.status, "posted"),
     )),
   ]);
-  const issuedInvoices = await db.select({
-    id: salesInvoices.id, number: salesInvoices.invoiceNumber,
-    date: salesInvoices.issueDate, amount: salesInvoices.total,
-  }).from(salesInvoices).where(and(
-    eq(salesInvoices.companyId, input.companyId), eq(salesInvoices.customerId, input.customerId),
-    eq(salesInvoices.currency, input.currency), lte(salesInvoices.issueDate, cutoff),
-    eq(salesInvoices.status, "partially_paid"),
-  ));
   return {
     party: customer,
     currency: input.currency,
     statement: buildPartyStatement([
-      ...invoices, ...issuedInvoices,
-      ...payments,
-    ].map((event) => ({
-      ...event, kind: "invoice" as const,
-    })).filter((event) => false), {
-      startDate: input.startDate, endDate: input.endDate, direction: "receivable",
-    }),
+      ...invoices.map((event) => ({ ...event, kind: "invoice" as const })),
+      ...payments.map((event) => ({ ...event, kind: "payment" as const })),
+    ], { startDate: input.startDate, endDate: input.endDate, direction: "receivable" }),
   };
 }
 
@@ -78,7 +63,7 @@ export async function getVendorStatement(input: {
     }).from(purchaseBills).where(and(
       eq(purchaseBills.companyId, input.companyId), eq(purchaseBills.vendorId, input.vendorId),
       eq(purchaseBills.currency, input.currency), lte(purchaseBills.issueDate, cutoff),
-      eq(purchaseBills.status, "recorded"),
+      inArray(purchaseBills.status, ["recorded", "partially_paid", "paid"]),
     )),
     db.select({
       id: vendorPayments.id, number: vendorPayments.paymentNumber,
@@ -89,24 +74,12 @@ export async function getVendorStatement(input: {
       eq(vendorPayments.status, "posted"),
     )),
   ]);
-  const partialBills = await db.select({
-    id: purchaseBills.id, number: purchaseBills.billNumber,
-    date: purchaseBills.issueDate, amount: purchaseBills.total,
-  }).from(purchaseBills).where(and(
-    eq(purchaseBills.companyId, input.companyId), eq(purchaseBills.vendorId, input.vendorId),
-    eq(purchaseBills.currency, input.currency), lte(purchaseBills.issueDate, cutoff),
-    eq(purchaseBills.status, "partially_paid"),
-  ));
   return {
     party: vendor,
     currency: input.currency,
     statement: buildPartyStatement([
-      ...bills, ...partialBills,
-      ...payments,
-    ].map((event) => ({
-      ...event, kind: "invoice" as const,
-    })).filter((event) => false), {
-      startDate: input.startDate, endDate: input.endDate, direction: "payable",
-    }),
+      ...bills.map((event) => ({ ...event, kind: "invoice" as const })),
+      ...payments.map((event) => ({ ...event, kind: "payment" as const })),
+    ], { startDate: input.startDate, endDate: input.endDate, direction: "payable" }),
   };
 }
