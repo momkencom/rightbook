@@ -9,15 +9,15 @@ import {
 } from "lucide-react";
 
 const navigation = [
-  { label: "نظرة عامة", icon: Home, active: true },
-  { label: "المبيعات والفواتير", icon: FileText },
-  { label: "المشتريات والمصروفات", icon: ShoppingCart },
-  { label: "العملاء", icon: Users },
-  { label: "الموردون", icon: Building2 },
-  { label: "الحسابات والبنوك", icon: Landmark },
-  { label: "المنتجات والمخزون", icon: Package },
-  { label: "المحاسبة العامة", icon: BookOpen },
-  { label: "التقارير", icon: ChartNoAxesCombined },
+  { label: "نظرة عامة", icon: Home, href: "/", active: true },
+  { label: "المبيعات والفواتير", icon: FileText, href: "/invoices" },
+  { label: "المشتريات والمصروفات", icon: ShoppingCart, href: "/bills" },
+  { label: "العملاء", icon: Users, href: "/customers" },
+  { label: "الموردون", icon: Building2, href: "/vendors" },
+  { label: "الحسابات والبنوك", icon: Landmark, href: "/banking" },
+  { label: "المنتجات والمخزون", icon: Package, href: "/inventory" },
+  { label: "المحاسبة العامة", icon: BookOpen, href: "/accounting" },
+  { label: "التقارير", icon: ChartNoAxesCombined, href: "/reports" },
 ];
 
 const transactions = [
@@ -45,7 +45,7 @@ export default async function DashboardPage() {
         </a>
         <div className="mb-3 px-3 text-[10px] font-bold text-[#a0aaa5]">القائمة الرئيسية</div>
         <nav className="flex flex-col gap-1">
-          {navigation.map(({ label, icon: Icon, active }) => <a key={label} href="#" className={`nav-link ${active ? "active" : ""}`}><Icon size={17} strokeWidth={1.8} /><span>{label}</span></a>)}
+          {navigation.map(({ label, icon: Icon, href, active }) => <a key={label} href={href} className={`nav-link ${active ? "active" : ""}`}><Icon size={17} strokeWidth={1.8} /><span>{label}</span></a>)}
         </nav>
         <div className="mb-3 mt-8 px-3 text-[10px] font-bold text-[#a0aaa5]">الإعدادات</div>
         <a href="#" className="nav-link"><Settings2 size={17} />الإعدادات</a>
