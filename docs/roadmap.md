@@ -5,6 +5,7 @@
 - [x] Arabic RTL dashboard shell with sample-only metrics
 - [x] PostgreSQL/Drizzle initial domain schema
 - [x] Health endpoint and CI workflow
+- [x] Server-side session login/logout, scrypt password hashing, login throttling and one-time owner bootstrap
 
 ## Batch 2 — Accounting engine
 - [x] Exact decimal arithmetic and balanced journal validation
@@ -20,20 +21,26 @@
 - [x] Exact fixed-point line totals, tax calculation and document validation
 - [x] Transactional draft creation with organization membership checks and audit events
 - [x] Transactional invoice and bill posting to receivables, payables, income, expense and tax ledger accounts
-- [x] Customer receipts and vendor payments with exact allocations, over-allocation prevention and transactional ledger posting\n- [x] Receivables and payables aging reports by currency (current, 1–30, 31–60, 61–90, over 90 days)
+- [x] Customer receipts and vendor payments with exact allocations, over-allocation prevention and transactional ledger posting
+- [x] Receivables and payables aging reports by currency (current, 1–30, 31–60, 61–90, over 90 days)
 
 ## Batch 4 — Banking and inventory
-- [x] Base-currency bank accounts, idempotent statement-row imports, journal matching and exact statement reconciliation\n- [ ] CSV/OFX/QIF parsers, direct bank feeds and multi-currency bank reconciliation
-- [x] Warehouses, stock receipts/issues, on-hand balances and moving weighted-average valuation\n- [ ] Purchase orders, transfers, stock counts and inventory-to-ledger integration
+- [x] Base-currency bank accounts, idempotent statement-row imports, journal matching and exact statement reconciliation
+- [ ] CSV/OFX/QIF parsers, direct bank feeds and multi-currency bank reconciliation
+- [x] Warehouses, stock receipts/issues, on-hand balances and moving weighted-average valuation
+- [ ] Purchase orders, transfers, stock counts and inventory-to-ledger integration
 
 ## Batch 5 — Reporting and controls
-- [x] Trial balance, profit and loss and balance sheet calculations and company-scoped ledger queries\n- [ ] Cash flow statement and comparative reporting
+- [x] Trial balance, profit and loss and balance sheet calculations and company-scoped ledger queries
+- [ ] Cash flow statement and comparative reporting
 - [ ] Audit log, roles and permission matrix
 - [ ] Multi-currency revaluation and period close
 
 ## Batch 6 — Product completion
 - [ ] English LTR experience and localization
 - [ ] Payroll/projects integrations where legally supported
-- [ ] Import/export, APIs, observability and deployment hardening
+- [ ] Authenticated domain APIs, role/permission matrix and audit-log UI
+- [ ] English LTR experience and localization
+- [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
