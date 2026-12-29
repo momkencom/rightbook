@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/lib/accounting/balance.test.ts",
+    "test": "tsx --test src/lib/accounting/*.test.ts src/lib/sales/*.test.ts",
     "db": "drizzle-kit"
   },
   "dependencies": {
