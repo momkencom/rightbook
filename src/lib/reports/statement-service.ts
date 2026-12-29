@@ -2,7 +2,7 @@ import { and, eq, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { customerPayments, customers, purchaseBills, vendorPayments, vendors, salesInvoices } from "@/db/schema";
 import { assertCompanyPermission } from "@/lib/auth/permissions";
-import { buildPartyStatement } from "./statements";
+import { buildPartyStatement, validateStatementRange } from "./statements";
 
 function endOfDay(value: string) {
   return new Date(value + "T23:59:59.999Z");
@@ -12,12 +12,14 @@ export async function getCustomerStatement(input: {
   companyId: string; customerId: string; actorUserId: string; currency: string;
   startDate: string; endDate: string;
 }) {
+  const range = validateStatementRange(input.startDate, input.endDate);
   await db.transaction(async (tx) => assertCompanyPermission(tx, input.companyId, input.actorUserId, "sales.read"));
-  const [customer] = await db.select({ id: customers.id, name: customers.displayName })
+  const [customer] = await db.select({ id: customers.id, name: customers.displayName, currency: customers.currency })
     .from(customers).where(and(eq(customers.id, input.customerId), eq(customers.companyId, input.companyId))).limit(1);
   if (!customer) throw new Error("Customer not found for this company.");
+  if (customer.currency !== input.currency) throw new Error("Statement currency must match the customer currency.");
 
-  const cutoff = endOfDay(input.endDate);
+  const cutoff = endOfDay(range.endDate);
   const [invoices, payments] = await Promise.all([
     db.select({
       id: salesInvoices.id, number: salesInvoices.invoiceNumber,
@@ -42,7 +44,7 @@ export async function getCustomerStatement(input: {
     statement: buildPartyStatement([
       ...invoices.map((event) => ({ ...event, kind: "invoice" as const })),
       ...payments.map((event) => ({ ...event, kind: "payment" as const })),
-    ], { startDate: input.startDate, endDate: input.endDate, direction: "receivable" }),
+    ], { startDate: range.startDate, endDate: range.endDate, direction: "receivable" }),
   };
 }
 
@@ -50,12 +52,14 @@ export async function getVendorStatement(input: {
   companyId: string; vendorId: string; actorUserId: string; currency: string;
   startDate: string; endDate: string;
 }) {
+  const range = validateStatementRange(input.startDate, input.endDate);
   await db.transaction(async (tx) => assertCompanyPermission(tx, input.companyId, input.actorUserId, "purchasing.read"));
-  const [vendor] = await db.select({ id: vendors.id, name: vendors.displayName })
+  const [vendor] = await db.select({ id: vendors.id, name: vendors.displayName, currency: vendors.currency })
     .from(vendors).where(and(eq(vendors.id, input.vendorId), eq(vendors.companyId, input.companyId))).limit(1);
   if (!vendor) throw new Error("Vendor not found for this company.");
+  if (vendor.currency !== input.currency) throw new Error("Statement currency must match the vendor currency.");
 
-  const cutoff = endOfDay(input.endDate);
+  const cutoff = endOfDay(range.endDate);
   const [bills, payments] = await Promise.all([
     db.select({
       id: purchaseBills.id, number: purchaseBills.billNumber,
@@ -80,6 +84,6 @@ export async function getVendorStatement(input: {
     statement: buildPartyStatement([
       ...bills.map((event) => ({ ...event, kind: "invoice" as const })),
       ...payments.map((event) => ({ ...event, kind: "payment" as const })),
-    ], { startDate: input.startDate, endDate: input.endDate, direction: "payable" }),
+    ], { startDate: range.startDate, endDate: range.endDate, direction: "payable" }),
   };
 }
