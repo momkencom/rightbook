@@ -47,8 +47,6 @@ export function PartyStatementScreen({ kind }: Props) {
   useEffect(() => {
     if (!companyId) return;
     let active = true;
-    setStatement(null);
-    setPartyId("");
     fetch("/api/master-data?companyId=" + encodeURIComponent(companyId))
       .then((response) => response.json().then((result) => ({ response, result })))
       .then(({ response, result }) => {
@@ -92,7 +90,7 @@ export function PartyStatementScreen({ kind }: Props) {
         <header className="mb-7"><p className="mb-1 text-xs text-[#89958f]">المبيعات والمشتريات</p><h1 className="text-2xl font-bold">{title}</h1><p className="mt-2 text-sm text-[#7b8982]">حركة الحساب والرصيد الافتتاحي والختامي حسب العملة والفترة المحددة.</p></header>
         <section className="mb-6 rounded-2xl border border-[#e5ece7] bg-white p-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <label className="text-xs font-semibold text-[#52635a]">الشركة<select value={companyId} onChange={(event) => setCompanyId(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
+            <label className="text-xs font-semibold text-[#52635a]">الشركة<select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPartyId(""); setStatement(null); setError(""); }} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
             <label className="text-xs font-semibold text-[#52635a]">{customer ? "العميل" : "المورد"}<select value={partyId} onChange={(event) => { const id = event.target.value; setPartyId(id); const party = parties.find((item) => item.id === id); if (party) setCurrency(party.currency); setStatement(null); }} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{parties.map((party) => <option key={party.id} value={party.id}>{party.code} · {party.displayName}</option>)}</select></label>
             <label className="text-xs font-semibold text-[#52635a]">العملة<input value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} maxLength={3} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm uppercase"/></label>
             <label className="text-xs font-semibold text-[#52635a]">من تاريخ<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
