@@ -3,7 +3,6 @@ import { db } from "@/db";
 import { assertCompanyPermission } from "@/lib/auth/permissions";
 import { auditEvents, companies, organizationMembers, users } from "@/db/schema";
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export const organizationRoles = ["owner","admin","accountant","sales","purchasing","inventory_manager","viewer"] as const;
 export type OrganizationRole = typeof organizationRoles[number];
 
