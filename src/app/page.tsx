@@ -18,6 +18,7 @@ const navigation = [
   { label: "المنتجات والمخزون", icon: Package, href: "/inventory" },
   { label: "المحاسبة العامة", icon: BookOpen, href: "/accounting" },
   { label: "التقارير", icon: ChartNoAxesCombined, href: "/reports" },
+  { label: "أعضاء المؤسسة", icon: Settings2, href: "/settings/members" },
 ];
 
 const transactions = [
