@@ -4,7 +4,7 @@ import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions
 import {
   accounts, auditEvents, bankAccounts, bankReconciliationTransactions,
   bankReconciliations, bankTransactions, companies, journalEntries,
-  journalLines, organizationMembers,
+  journalLines,
 } from "@/db/schema";
 import { calculateBankReconciliation } from "./reconciliation";
 
