@@ -115,3 +115,35 @@ export async function getPurchaseBillDetails(input: { companyId: string; actorUs
     .where(and(eq(purchaseBillLines.companyId, input.companyId), eq(purchaseBillLines.billId, bill.id)));
   return { bill, lines };
 }
+
+export async function listCustomerPayments(input: { companyId: string; actorUserId: string; limit?: number; offset?: number }) {
+  await assertMember(input.companyId, input.actorUserId);
+  const page = pagination(input.limit, input.offset);
+  const rows = await db.select({
+    id: customerPayments.id, paymentNumber: customerPayments.paymentNumber,
+    customerId: customerPayments.customerId, customerName: customers.displayName,
+    paymentDate: customerPayments.paymentDate, currency: customerPayments.currency,
+    amount: customerPayments.amount, method: customerPayments.method,
+    status: customerPayments.status, journalEntryId: customerPayments.journalEntryId,
+  }).from(customerPayments).innerJoin(customers, and(
+    eq(customers.id, customerPayments.customerId), eq(customers.companyId, customerPayments.companyId),
+  )).where(eq(customerPayments.companyId, input.companyId))
+    .orderBy(desc(customerPayments.paymentDate), desc(customerPayments.id)).limit(page.limit).offset(page.offset);
+  return { rows, ...page };
+}
+
+export async function listVendorPayments(input: { companyId: string; actorUserId: string; limit?: number; offset?: number }) {
+  await assertMember(input.companyId, input.actorUserId);
+  const page = pagination(input.limit, input.offset);
+  const rows = await db.select({
+    id: vendorPayments.id, paymentNumber: vendorPayments.paymentNumber,
+    vendorId: vendorPayments.vendorId, vendorName: vendors.displayName,
+    paymentDate: vendorPayments.paymentDate, currency: vendorPayments.currency,
+    amount: vendorPayments.amount, method: vendorPayments.method,
+    status: vendorPayments.status, journalEntryId: vendorPayments.journalEntryId,
+  }).from(vendorPayments).innerJoin(vendors, and(
+    eq(vendors.id, vendorPayments.vendorId), eq(vendors.companyId, vendorPayments.companyId),
+  )).where(eq(vendorPayments.companyId, input.companyId))
+    .orderBy(desc(vendorPayments.paymentDate), desc(vendorPayments.id)).limit(page.limit).offset(page.offset);
+  return { rows, ...page };
+}
