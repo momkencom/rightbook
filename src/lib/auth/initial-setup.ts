@@ -57,6 +57,8 @@ export async function createInitialAdministrator(input: {
   fiscalYearStartMonth: number;
 }) {
   const email = input.email.trim().toLowerCase();
+  const status = await getInitialSetupStatus();
+  if (!status.available) throw new Error("Initial setup has expired or an administrator already exists.");
   const passwordHash = await hashPassword(input.password);
   const now = new Date();
   const fiscalMonth = input.fiscalYearStartMonth;
