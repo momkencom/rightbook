@@ -60,7 +60,23 @@ export function MasterDataScreen({ kind }: Props) {
     }
   }
 
-  useEffect(() => { void loadRows(); }, [companyId, kind]);
+  useEffect(() => {
+    if (!companyId) return;
+    let active = true;
+    fetch("/api/master-data?companyId=" + encodeURIComponent(companyId))
+      .then((response) => response.json().then((result) => ({ response, result })))
+      .then(({ response, result }) => {
+        if (!active) return;
+        if (!response.ok) throw new Error(result.error ?? "تعذر تحميل البيانات.");
+        setRows((result.data?.[kind] ?? []) as Customer[]);
+        setError("");
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "تعذر تحميل البيانات.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [companyId, kind]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,7 +111,7 @@ export function MasterDataScreen({ kind }: Props) {
           <div><p className="mb-1 text-xs text-[#89958f]">إدارة البيانات الأساسية</p><h1 className="text-2xl font-bold">{config.title}</h1><p className="mt-2 text-sm text-[#7b8982]">إضافة وعرض {config.title.toLowerCase()} المرتبطين بالشركة المحددة.</p></div>
           <div className="flex items-center gap-2">
             <label className="text-xs text-[#65756d]">الشركة</label>
-            <select value={companyId} onChange={(event)=>{const next=event.target.value;setCompanyId(next);const selected=companies.find((company)=>company.id===next);if(selected)setCurrency(selected.baseCurrency);}} className="h-10 min-w-44 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm outline-none focus:border-[#087f5b]">
+            <select value={companyId} onChange={(event)=>{const next=event.target.value;setLoading(true);setCompanyId(next);const selected=companies.find((company)=>company.id===next);if(selected)setCurrency(selected.baseCurrency);}} className="h-10 min-w-44 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm outline-none focus:border-[#087f5b]">
               {companies.map((company)=><option key={company.id} value={company.id}>{company.name}</option>)}
             </select>
           </div>
