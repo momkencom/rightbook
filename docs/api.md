@@ -18,10 +18,12 @@ All routes below require the RightBook session cookie except login and health ch
 ## Sales and purchasing
 - GET /api/sales/invoices?companyId=...&status=draft&limit=50&offset=0
 - POST /api/sales/invoices
-- GET /api/sales/invoices/{invoiceId}?companyId=...\n- POST /api/sales/invoices/{invoiceId}/post
+- GET /api/sales/invoices/{invoiceId}?companyId=...
+- POST /api/sales/invoices/{invoiceId}/post
 - GET /api/purchasing/bills?companyId=...&status=draft&limit=50&offset=0
 - POST /api/purchasing/bills
-- GET /api/purchasing/bills/{billId}?companyId=...\n- POST /api/purchasing/bills/{billId}/post
+- GET /api/purchasing/bills/{billId}?companyId=...
+- POST /api/purchasing/bills/{billId}/post
 - POST /api/sales/customer-payments
 - POST /api/sales/customer-payments/{paymentId}/post
 - POST /api/purchasing/vendor-payments
