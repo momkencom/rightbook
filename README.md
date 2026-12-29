@@ -54,3 +54,11 @@ MIT
 RightBook includes email/password login, opaque random session tokens stored only as SHA-256 hashes, HttpOnly/SameSite cookies, 30-day expiry, logout revocation and account-level login throttling. The dashboard redirects unauthenticated users to `/login`. There is no public self-registration endpoint. Configure the owner bootstrap variables in `.env.local` and run `npm run bootstrap:owner` once to create the first owner, organization, company, default chart of accounts and an open fiscal period. Use a unique password of at least 12 characters; do not commit `.env.local`.
 
 The current API surface exposes authentication routes only. Accounting, sales, inventory and banking services remain server-side modules until authenticated business endpoints and permission checks are added.
+
+## Project documentation
+
+- [Authenticated API reference](docs/api.md)
+- [Authentication and onboarding](docs/authentication.md)
+- [Database and migration workflow](docs/database.md)
+- [Sales and purchasing domain](docs/sales-purchasing.md)
+- [Project roadmap](docs/roadmap.md)
