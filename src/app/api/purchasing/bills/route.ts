@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedRequestUser } from "@/lib/auth/request";
 import { createPurchaseBillDraft } from "@/lib/sales/service";
+import { listPurchaseBills } from "@/lib/sales/query-service";
 
 const lineSchema = z.object({
   description: z.string().trim().min(1).max(240),
@@ -34,5 +35,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ bill }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر إنشاء فاتورة المشتريات." }, { status: 400 });
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const user = await getAuthenticatedRequestUser(request);
+  if (!user) return NextResponse.json({ error: "غير مصرح." }, { status: 401 });
+  const params = request.nextUrl.searchParams;
+  const companyId = params.get("companyId");
+  const status = params.get("status") ?? undefined;
+  const limit = Number(params.get("limit") ?? "50");
+  const offset = Number(params.get("offset") ?? "0");
+  if (!z.string().uuid().safeParse(companyId).success || !Number.isInteger(limit) || !Number.isInteger(offset) || offset < 0) {
+    return NextResponse.json({ error: "معايير قائمة المشتريات غير صالحة." }, { status: 400 });
+  }
+  try {
+    return NextResponse.json({ bills: await listPurchaseBills({ companyId: companyId!, actorUserId: user.id, status, limit, offset }) });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر جلب فواتير المشتريات." }, { status: 400 });
   }
 }
