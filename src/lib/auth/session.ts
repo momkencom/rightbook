@@ -47,6 +47,7 @@ export async function checkLoginThrottle(email: string): Promise<{ blocked: bool
     await tx.insert(authLoginAttempts).values({ identifierHash, windowStartedAt: now }).onConflictDoNothing();
     const [row] = await tx.select().from(authLoginAttempts)
       .where(eq(authLoginAttempts.identifierHash, identifierHash)).for("update");
+    if (!row) throw new Error("Login throttle state could not be initialized.");
     if (row.lockedUntil && row.lockedUntil > now) {
       return { blocked: true, retryAfterSeconds: Math.ceil((row.lockedUntil.getTime() - now.getTime()) / 1000) };
     }
@@ -66,6 +67,7 @@ export async function recordFailedLogin(email: string): Promise<{ locked: boolea
     await tx.insert(authLoginAttempts).values({ identifierHash, windowStartedAt: now }).onConflictDoNothing();
     const [row] = await tx.select().from(authLoginAttempts)
       .where(eq(authLoginAttempts.identifierHash, identifierHash)).for("update");
+    if (!row) throw new Error("Login throttle state could not be initialized.");
     const expired = now.getTime() - row.windowStartedAt.getTime() >= LOGIN_WINDOW_MS;
     const attempts = (expired ? 0 : row.attempts) + 1;
     const locked = attempts >= MAX_LOGIN_ATTEMPTS;
