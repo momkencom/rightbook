@@ -20,7 +20,7 @@
 - [x] Exact fixed-point line totals, tax calculation and document validation
 - [x] Transactional draft creation with organization membership checks and audit events
 - [x] Transactional invoice and bill posting to receivables, payables, income, expense and tax ledger accounts
-- [ ] Payment posting, allocation limits and receivable/payable aging
+- [x] Customer receipts and vendor payments with exact allocations, over-allocation prevention and transactional ledger posting\n- [x] Receivables and payables aging reports by currency (current, 1–30, 31–60, 61–90, over 90 days)
 
 ## Batch 4 — Banking and inventory
 - [ ] Bank accounts, imports and reconciliation
