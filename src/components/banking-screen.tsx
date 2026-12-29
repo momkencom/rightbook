@@ -23,7 +23,7 @@ export function BankingScreen() {
   const [bankName,setBankName]=useState("");
   const [last4,setLast4]=useState("");
   const [externalId,setExternalId]=useState("");
-  const [transactionDate,setTransactionDate]=useState(new Date().toISOString().slice(0,10));
+  const [transactionDate,setTransactionDate]=useState(initialTransactionDate);
   const [description,setDescription]=useState("");
   const [direction,setDirection]=useState<"in"|"out">("in");
   const [amount,setAmount]=useState("0.0000");
