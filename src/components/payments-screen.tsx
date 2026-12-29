@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 const initialPaymentDate = new Date().toISOString().slice(0, 10);
@@ -40,7 +40,7 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
 
-  async function loadCompanyData(id:string) {
+  const loadCompanyData = useCallback(async (id:string) => {
     const [master,docs,pays]=await Promise.all([
       fetch("/api/master-data?companyId="+encodeURIComponent(id)).then((r)=>r.json()),
       fetch(documentEndpoint+"?companyId="+encodeURIComponent(id)+"&limit=100").then((r)=>r.json()),
@@ -56,7 +56,7 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
     const firstDoc=documentRows.find((row:DocumentRow)=>["issued","partially_paid","recorded"].includes(row.status));
     setDocumentId(firstDoc?.id??"");
     if(firstDoc)setAmount(money(units(firstDoc.total)-units(firstDoc.amountPaid)));
-  }
+  }, [documentEndpoint, isReceipt, paymentEndpoint]);
 
   useEffect(()=>{
     let active=true;
@@ -68,7 +68,7 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
     }).catch((cause:unknown)=>{if(active)setError(cause instanceof Error?cause.message:"تعذر تحميل بيانات الشركة.");})
       .finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
-  },[]);
+  },[loadCompanyData]);
 
   async function switchCompany(id:string){
     setCompanyId(id);setLoading(true);setError("");
@@ -76,7 +76,6 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
     finally{setLoading(false);}
   }
 
-  const selectedParty=parties.find((party)=>party.id===partyId);
   const availableDocuments=documents.filter((doc)=>isReceipt?doc.customerId===partyId:doc.vendorId===partyId);
   const selectedDocument=availableDocuments.find((doc)=>doc.id===documentId);
   const cashAccount=accounts.find((account)=>account.code==="1000"&&account.type==="asset");
