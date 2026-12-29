@@ -1,5 +1,6 @@
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
   accounts, accountingPeriods, auditEvents, companies, items, journalEntries,
   journalLines, organizationMembers, purchaseBillLines, purchaseBills,
@@ -15,14 +16,10 @@ function amount(value: string): bigint {
   return BigInt(whole) * 10_000n + BigInt(fraction.padEnd(4, "0"));
 }
 
-async function assertMembership(tx: Transaction, companyId: string, actorUserId: string) {
-  const [company] = await tx.select({
-    organizationId: companies.organizationId, baseCurrency: companies.baseCurrency,
-  }).from(companies).where(eq(companies.id, companyId));
+async function assertMembership(tx: Transaction, companyId: string, actorUserId: string, permission: Permission) {
+  await assertCompanyPermission(tx, companyId, actorUserId, permission);
+  const [company] = await tx.select({ baseCurrency: companies.baseCurrency }).from(companies).where(eq(companies.id, companyId));
   if (!company) throw new Error("Company not found.");
-  const [member] = await tx.select({ id: organizationMembers.id }).from(organizationMembers)
-    .where(and(eq(organizationMembers.organizationId, company.organizationId), eq(organizationMembers.userId, actorUserId)));
-  if (!member) throw new Error("Actor is not a member of the owning organization.");
   return company;
 }
 
@@ -62,7 +59,7 @@ export async function postSalesInvoice(input: {
       .for("update");
     if (!invoice) throw new Error("Sales invoice not found for this company.");
     if (invoice.status !== "draft") throw new Error("Only draft sales invoices can be posted.");
-    const company = await assertMembership(tx, input.companyId, input.actorUserId);
+    const company = await assertMembership(tx, input.companyId, input.actorUserId, "purchasing.write");
     if (invoice.currency !== company.baseCurrency) throw new Error("Foreign-currency posting is not supported until exchange-rate accounting is enabled.");
     await assertOpenPeriod(tx, input.companyId, invoice.issueDate);
 
