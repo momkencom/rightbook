@@ -43,7 +43,7 @@ async function recordMovement(input: {
   unitCost?: string; referenceType?: string; referenceId?: string; notes?: string;
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "inventory.write");
     const [warehouse] = await tx.select({ id: warehouses.id }).from(warehouses).where(and(
       eq(warehouses.id, input.warehouseId), eq(warehouses.companyId, input.companyId), eq(warehouses.active, true),
     )).for("update");
@@ -112,7 +112,7 @@ export function recordInventoryIssue(input: {
 export async function getInventoryBalances(input: {
   companyId: string; actorUserId: string; warehouseId?: string;
 }) {
-  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId, "inventory.read"));
   const conditions = [eq(inventoryBalances.companyId, input.companyId)];
   if (input.warehouseId) conditions.push(eq(inventoryBalances.warehouseId, input.warehouseId));
   return db.select({
@@ -128,7 +128,7 @@ export async function getInventoryBalances(input: {
 }
 
 export async function listWarehouses(input: { companyId: string; actorUserId: string }) {
-  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
+  await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId, "inventory.read"));
   return db.select({
     id: warehouses.id, code: warehouses.code, name: warehouses.name, active: warehouses.active,
   }).from(warehouses).where(eq(warehouses.companyId, input.companyId)).orderBy(warehouses.name);
