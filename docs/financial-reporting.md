@@ -1,0 +1,23 @@
+# Financial reporting
+
+RightBook reporting services are company-scoped and require organization membership. They read posted journal entries only; drafts and void entries are excluded.
+
+## Trial balance
+
+The trial balance aggregates posted debit and credit movements by account through the selected as-of date. Each account is presented with its net debit or credit balance. The report exposes total debits, total credits, the difference and an explicit balanced flag.
+
+## Profit and loss
+
+The profit-and-loss report aggregates income and expense account balances over an inclusive start/end date range. Net income is calculated using exact four-decimal integer arithmetic.
+
+## Balance sheet
+
+The balance sheet presents asset, liability and equity balances through the selected as-of date. Current earnings are derived from posted income and expense activity through that date and are included in liabilities-and-equity reconciliation. The report exposes its difference and balanced flag.
+
+## Receivables and payables aging
+
+Aging reports include issued/partially-paid invoices and recorded/partially-paid bills with outstanding balances. Buckets are current, 1–30, 31–60, 61–90 and over 90 days past due. Results are separated by currency; amounts in different currencies are never summed together.
+
+## Important limitations
+
+These are service-layer reporting calculations, not yet authenticated HTTP endpoints or finished report screens. No exchange-rate conversion, foreign-currency consolidation, cash-flow statement, or accounting-period closing/retained-earnings process is implied. Reports must be reviewed against a configured chart of accounts and live database before operational use.
