@@ -59,7 +59,7 @@ export async function postSalesInvoice(input: {
       .for("update");
     if (!invoice) throw new Error("Sales invoice not found for this company.");
     if (invoice.status !== "draft") throw new Error("Only draft sales invoices can be posted.");
-    const company = await assertMembership(tx, input.companyId, input.actorUserId, "purchasing.write");
+    const company = await assertMembership(tx, input.companyId, input.actorUserId, "sales.write");
     if (invoice.currency !== company.baseCurrency) throw new Error("Foreign-currency posting is not supported until exchange-rate accounting is enabled.");
     await assertOpenPeriod(tx, input.companyId, invoice.issueDate);
 
@@ -124,7 +124,7 @@ export async function postPurchaseBill(input: {
       .for("update");
     if (!bill) throw new Error("Purchase bill not found for this company.");
     if (bill.status !== "draft") throw new Error("Only draft purchase bills can be posted.");
-    const company = await assertMembership(tx, input.companyId, input.actorUserId);
+    const company = await assertMembership(tx, input.companyId, input.actorUserId, "purchasing.write");
     if (bill.currency !== company.baseCurrency) throw new Error("Foreign-currency posting is not supported until exchange-rate accounting is enabled.");
     await assertOpenPeriod(tx, input.companyId, bill.issueDate);
 
