@@ -29,6 +29,7 @@ export function CatalogScreen() {
   const [recoverableAccountId,setRecoverableAccountId]=useState("");
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
+  const [actionId,setActionId]=useState("");
 
   async function loadData(id:string) {
     const response=await fetch("/api/master-data?companyId="+encodeURIComponent(id));
@@ -56,6 +57,24 @@ export function CatalogScreen() {
   async function switchCompany(id:string){
     setCompanyId(id);setError("");
     try{await loadData(id);}catch(cause){setError(cause instanceof Error?cause.message:"تعذر تحميل بيانات الشركة.");}
+  }
+
+
+  async function toggleArchive(kind: "items" | "tax-codes", id: string, active: boolean) {
+    if (!companyId || actionId) return;
+    if (!window.confirm(active ? "إعادة تنشيط هذا السجل؟" : "أرشفة هذا السجل؟ سيظل محفوظاً في المستندات والحركات السابقة.")) return;
+    setActionId(id); setError("");
+    try {
+      const response = await fetch("/api/master-data/" + kind + "/" + id, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId, active: !active }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "تعذر تحديث حالة السجل.");
+      await loadData(companyId);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر تحديث حالة السجل.");
+    } finally { setActionId(""); }
   }
 
   async function submitItem(event:FormEvent<HTMLFormElement>){
@@ -102,7 +121,7 @@ export function CatalogScreen() {
             <label className="text-xs font-semibold text-[#52635a]">حساب الإيرادات<select required value={incomeAccountId} onChange={(event)=>setIncomeAccountId(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{data.accounts.filter((account)=>account.type==="income").map((account)=><option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}</select></label>
             <label className="text-xs font-semibold text-[#52635a]">حساب المصروفات<select required value={expenseAccountId} onChange={(event)=>setExpenseAccountId(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{data.accounts.filter((account)=>account.type==="expense").map((account)=><option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}</select></label>
             <button disabled={saving||!incomeAccountId||!expenseAccountId} className="h-10 rounded-xl bg-[#087f5b] px-4 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">{saving?"جارٍ الحفظ...":"حفظ الصنف"}</button>
-          </form><div className="mt-5 space-y-2">{data.items.map((item)=><div key={item.id} className="flex justify-between rounded-xl bg-[#f8faf9] px-3 py-3 text-xs"><span><b>{item.name}</b><span className="mr-2 font-mono text-[#89958f]">{item.sku}</span></span><span>{item.kind==="product"?"منتج":"خدمة"}</span></div>)}</div></section>
+          </form><div className="mt-5 space-y-2">{data.items.map((item)=><div key={item.id} className="flex justify-between rounded-xl bg-[#f8faf9] px-3 py-3 text-xs"><span><b>{item.name}</b><span className="mr-2 font-mono text-[#89958f]">{item.sku}</span></span><span className="flex items-center gap-3">{item.kind==="product"?"منتج":"خدمة"}<button disabled={actionId===item.id} onClick={()=>void toggleArchive("items",item.id,item.active)} className="font-semibold text-[#087f5b] disabled:opacity-50">{item.active?"أرشفة":"إعادة تنشيط"}</button></span></div>)}</div></section>
           <section className="rounded-2xl border border-[#e5ece7] bg-white p-5"><h2 className="mb-4 font-bold">إضافة رمز ضريبي</h2><form onSubmit={submitTax} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="text-xs font-semibold text-[#52635a]">الرمز<input required value={taxCode} onChange={(event)=>setTaxCode(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
             <label className="text-xs font-semibold text-[#52635a]">اسم الضريبة<input required value={taxName} onChange={(event)=>setTaxName(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
@@ -111,7 +130,7 @@ export function CatalogScreen() {
             {appliesTo!=="purchase"&&<label className="text-xs font-semibold text-[#52635a]">حساب ضريبة المخرجات<select required value={liabilityAccountId} onChange={(event)=>setLiabilityAccountId(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{data.accounts.filter((account)=>account.type==="liability").map((account)=><option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}</select></label>}
             {appliesTo!=="sales"&&<label className="text-xs font-semibold text-[#52635a]">حساب الضريبة القابلة للاسترداد<select required value={recoverableAccountId} onChange={(event)=>setRecoverableAccountId(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{data.accounts.filter((account)=>account.type==="asset").map((account)=><option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}</select></label>}
             <button disabled={saving} className="h-10 rounded-xl bg-[#087f5b] px-4 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">{saving?"جارٍ الحفظ...":"حفظ الرمز الضريبي"}</button>
-          </form><div className="mt-5 space-y-2">{data.taxCodes.map((tax)=><div key={tax.id} className="flex justify-between rounded-xl bg-[#f8faf9] px-3 py-3 text-xs"><span><b>{tax.code}</b><span className="mr-2">{tax.name}</span></span><span>{tax.rate}%</span></div>)}</div></section>
+          </form><div className="mt-5 space-y-2">{data.taxCodes.map((tax)=><div key={tax.id} className="flex justify-between rounded-xl bg-[#f8faf9] px-3 py-3 text-xs"><span><b>{tax.code}</b><span className="mr-2">{tax.name}</span></span><span className="flex items-center gap-3">{tax.rate}%<button disabled={actionId===tax.id} onClick={()=>void toggleArchive("tax-codes",tax.id,tax.active)} className="font-semibold text-[#087f5b] disabled:opacity-50">{tax.active?"أرشفة":"إعادة تنشيط"}</button></span></div>)}</div></section>
         </div>
       </div>
     </main>
