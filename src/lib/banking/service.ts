@@ -45,7 +45,7 @@ export async function createBankAccount(input: {
 }) {
   return db.transaction(async (tx) => {
     const company = await assertMember(tx, input.companyId, input.actorUserId);
-    if (input.currency !== company.baseCurrency) throw new Error("Foreign-currency bank accounts require exchange-rate accounting, which is not enabled yet.");
+    if (input.currency !== company.baseCurrency) throw new Error("Foreign-currency bank accounts require exchange-rate accounting, which is not enabled yet.");\n    if (!input.name.trim()) throw new Error("Bank account name is required.");\n    units(input.openingBalance ?? "0.0000");
     if (input.accountNumberLast4 && !/^\d{4}$/.test(input.accountNumberLast4)) throw new Error("Account number suffix must contain exactly four digits.");
     const [ledgerAccount] = await tx.select({ id: accounts.id, type: accounts.type }).from(accounts).where(and(
       eq(accounts.id, input.ledgerAccountId), eq(accounts.companyId, input.companyId)));
@@ -102,13 +102,16 @@ export async function matchBankTransaction(input: {
 }) {
   return db.transaction(async (tx) => {
     await assertMember(tx, input.companyId, input.actorUserId);
+    const [reference] = await tx.select({ bankAccountId: bankTransactions.bankAccountId }).from(bankTransactions).where(and(
+      eq(bankTransactions.id, input.bankTransactionId), eq(bankTransactions.companyId, input.companyId)));
+    if (!reference) throw new Error("Bank transaction not found for this company.");
+    const [bankAccount] = await tx.select().from(bankAccounts).where(and(
+      eq(bankAccounts.id, reference.bankAccountId), eq(bankAccounts.companyId, input.companyId))).for("update");
+    if (!bankAccount || !bankAccount.active) throw new Error("Active bank account not found.");
     const [bankTransaction] = await tx.select().from(bankTransactions).where(and(
       eq(bankTransactions.id, input.bankTransactionId), eq(bankTransactions.companyId, input.companyId))).for("update");
     if (!bankTransaction) throw new Error("Bank transaction not found for this company.");
     if (bankTransaction.status !== "imported") throw new Error("Only unmatched imported bank transactions can be matched.");
-    const [bankAccount] = await tx.select().from(bankAccounts).where(and(
-      eq(bankAccounts.id, bankTransaction.bankAccountId), eq(bankAccounts.companyId, input.companyId))).for("update");
-    if (!bankAccount || !bankAccount.active) throw new Error("Active bank account not found.");
     const [entry] = await tx.select().from(journalEntries).where(and(
       eq(journalEntries.id, input.journalEntryId), eq(journalEntries.companyId, input.companyId),
       eq(journalEntries.status, "posted"))).for("update");
