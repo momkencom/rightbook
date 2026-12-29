@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { companies, customers, items, organizationMembers, purchaseBillLines, purchaseBills, salesInvoiceLines, salesInvoices, taxCodes, vendors } from "@/db/schema";
+import { companies, customerPayments, customers, items, organizationMembers, purchaseBillLines, purchaseBills, salesInvoiceLines, salesInvoices, taxCodes, vendorPayments, vendors } from "@/db/schema";
 
 async function assertMember(companyId: string, actorUserId: string) {
   const [company] = await db.select({ organizationId: companies.organizationId }).from(companies)
