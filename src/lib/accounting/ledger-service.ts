@@ -52,6 +52,6 @@ export async function getAccountLedger(input: {
     account,
     ...buildAccountLedger(account.normalBalance as "debit" | "credit", movements.map((movement) => ({
       ...movement, description: movement.description ?? movement.entryNumber,
-    }))),
+    })), input.startDate),
   };
 }
