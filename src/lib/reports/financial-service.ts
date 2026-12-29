@@ -1,7 +1,7 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { assertCompanyPermission } from "@/lib/auth/permissions";
-import { accounts, companies, journalEntries, journalLines, organizationMembers } from "@/db/schema";
+import { accounts, journalEntries, journalLines } from "@/db/schema";
 import {
   buildBalanceSheet, buildProfitAndLoss, buildTrialBalance,
   type LedgerAccountType, type LedgerBalanceInput, type LedgerNormalBalance,
