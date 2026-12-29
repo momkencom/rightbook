@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { Plus } from "lucide-react";
 import { RefreshCw, Search } from "lucide-react";
 
 type Company = { id: string; name: string; baseCurrency: string };
+type Party = { id: string; displayName: string; currency: string };
+type CatalogItem = { id: string; name: string; salesPrice: string; purchasePrice: string };
+type TaxCode = { id: string; code: string; name: string; appliesTo: string };
+type MasterData = { customers: Party[]; vendors: Party[]; items: CatalogItem[]; taxCodes: TaxCode[] };
 type DocumentRow = {
   id: string; invoiceNumber?: string; billNumber?: string; customerName?: string; vendorName?: string;
   issueDate: string; dueDate: string; currency: string; total: string; amountPaid: string; status: string;
@@ -26,6 +32,17 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [masterData, setMasterData] = useState<MasterData>({ customers: [], vendors: [], items: [], taxCodes: [] });
+  const [showCreate, setShowCreate] = useState(false);
+  const [partyId, setPartyId] = useState("");
+  const [itemId, setItemId] = useState("");
+  const [taxCodeId, setTaxCodeId] = useState("");
+  const [documentNumber, setDocumentNumber] = useState("");
+  const [issueDate, setIssueDate] = useState(new Date().toISOString().slice(0, 10));
+  const [dueDate, setDueDate] = useState(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
+  const [quantity, setQuantity] = useState("1.0000");
+  const [unitPrice, setUnitPrice] = useState("0.0000");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -74,6 +91,66 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
     return () => { active = false; };
   }, [companyId, kind, view.endpoint, view.key]);
 
+  useEffect(() => {
+    if (!companyId) return;
+    let active = true;
+    fetch("/api/master-data?companyId=" + encodeURIComponent(companyId))
+      .then((response) => response.json().then((result) => ({ response, result })))
+      .then(({ response, result }) => {
+        if (!active) return;
+        if (!response.ok) throw new Error(result.error ?? "تعذر تحميل بيانات إنشاء المستند.");
+        const data = result.data as MasterData;
+        setMasterData(data);
+        const parties = kind === "invoices" ? data.customers : data.vendors;
+        if (parties.length) setPartyId(parties[0].id);
+        if (data.items.length) {
+          setItemId(data.items[0].id);
+          setUnitPrice(kind === "invoices" ? data.items[0].salesPrice : data.items[0].purchasePrice);
+        }
+      })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "تعذر تحميل بيانات إنشاء المستند."); });
+    return () => { active = false; };
+  }, [companyId, kind]);
+
+  const parties = kind === "invoices" ? masterData.customers : masterData.vendors;
+  const selectedParty = parties.find((party) => party.id === partyId);
+  const selectedItem = masterData.items.find((item) => item.id === itemId);
+  const applicableTaxCodes = masterData.taxCodes.filter((tax) => tax.appliesTo === "both" || tax.appliesTo === (kind === "invoices" ? "sales" : "purchase"));
+
+  function changeItem(nextId: string) {
+    setItemId(nextId);
+    const item = masterData.items.find((entry) => entry.id === nextId);
+    if (item) setUnitPrice(kind === "invoices" ? item.salesPrice : item.purchasePrice);
+  }
+
+  async function createDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!companyId || !partyId || !selectedItem) return;
+    setSaving(true);
+    setError("");
+    const payload = {
+      companyId,
+      ...(kind === "invoices" ? { customerId: partyId } : { vendorId: partyId }),
+      documentNumber, issueDate, dueDate,
+      currency: selectedParty?.currency ?? companies.find((company) => company.id === companyId)?.baseCurrency ?? "USD",
+      lines: [{ description: selectedItem.name, quantity, unitPrice, itemId, ...(taxCodeId ? { taxCodeId } : {}) }],
+    };
+    try {
+      const response = await fetch(view.endpoint, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "تعذر إنشاء المسودة.");
+      setShowCreate(false);
+      setDocumentNumber("");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر إنشاء المسودة.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const filtered = rows.filter((row)=>{
     const number = kind === "invoices" ? row.invoiceNumber : row.billNumber;
     const party = kind === "invoices" ? row.customerName : row.vendorName;
@@ -87,10 +164,24 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
           <div><p className="mb-1 text-xs text-[#89958f]">المبيعات والمشتريات</p><h1 className="text-2xl font-bold">{view.title}</h1><p className="mt-2 text-sm text-[#7b8982]">متابعة المستندات وحالات السداد للشركة المحددة.</p></div>
           <label className="flex items-center gap-2 text-xs text-[#65756d]">الشركة<select value={companyId} onChange={(event)=>{setLoading(true);setCompanyId(event.target.value);}} className="h-10 min-w-44 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm outline-none focus:border-[#087f5b]">{companies.map((company)=><option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
         </header>
+        {showCreate && <section className="mb-6 rounded-2xl border border-[#e5ece7] bg-white p-5">
+          <div className="mb-4 flex items-center justify-between"><h2 className="font-bold">إنشاء مسودة {kind === "invoices" ? "فاتورة مبيعات" : "فاتورة مشتريات"}</h2><button type="button" onClick={()=>setShowCreate(false)} className="text-xs text-[#89958f]">إغلاق</button></div>
+          <form onSubmit={createDraft} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="text-xs font-semibold text-[#52635a]">رقم المستند<input required value={documentNumber} onChange={(event)=>setDocumentNumber(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm outline-none focus:border-[#087f5b]"/></label>
+            <label className="text-xs font-semibold text-[#52635a]">{kind === "invoices" ? "العميل" : "المورد"}<select required value={partyId} onChange={(event)=>setPartyId(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{parties.map((party)=><option key={party.id} value={party.id}>{party.displayName} · {party.currency}</option>)}</select></label>
+            <label className="text-xs font-semibold text-[#52635a]">تاريخ المستند<input type="date" required value={issueDate} onChange={(event)=>setIssueDate(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
+            <label className="text-xs font-semibold text-[#52635a]">تاريخ الاستحقاق<input type="date" required value={dueDate} onChange={(event)=>setDueDate(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
+            <label className="text-xs font-semibold text-[#52635a]">الصنف أو الخدمة<select required value={itemId} onChange={(event)=>changeItem(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{masterData.items.map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label className="text-xs font-semibold text-[#52635a]">الكمية<input required value={quantity} onChange={(event)=>setQuantity(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
+            <label className="text-xs font-semibold text-[#52635a]">سعر الوحدة<input required value={unitPrice} onChange={(event)=>setUnitPrice(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
+            <label className="text-xs font-semibold text-[#52635a]">الضريبة<select value={taxCodeId} onChange={(event)=>setTaxCodeId(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm"><option value="">بدون ضريبة</option>{applicableTaxCodes.map((tax)=><option key={tax.id} value={tax.id}>{tax.code} · {tax.name}</option>)}</select></label>
+            <div className="flex items-end sm:col-span-2 lg:col-span-4"><button disabled={saving || !parties.length || !masterData.items.length} className="h-11 rounded-xl bg-[#087f5b] px-6 text-sm font-bold text-white disabled:opacity-50">{saving ? "جارٍ الحفظ..." : "حفظ كمسودة"}</button></div>
+          </form>
+        </section>}
         <section className="overflow-hidden rounded-2xl border border-[#e5ece7] bg-white">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1ee] p-5">
             <div><h2 className="font-bold">كل المستندات</h2><p className="mt-1 text-xs text-[#89958f]">{rows.length} مستند</p></div>
-            <div className="flex items-center gap-2"><div className="flex h-10 items-center gap-2 rounded-xl border border-[#e1e9e4] px-3"><Search size={15} className="text-[#89958f]"/><input value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="بحث بالرقم أو الاسم" className="w-40 bg-transparent text-xs outline-none sm:w-52"/></div><button onClick={()=>void load()} aria-label="تحديث" className="rounded-xl border border-[#e1e9e4] p-2.5 text-[#65756d]"><RefreshCw size={15}/></button></div>
+            <div className="flex items-center gap-2"><button onClick={()=>setShowCreate(!showCreate)} className="flex h-10 items-center gap-2 rounded-xl bg-[#087f5b] px-3 text-xs font-bold text-white"><Plus size={15}/> مسودة جديدة</button><div className="flex h-10 items-center gap-2 rounded-xl border border-[#e1e9e4] px-3"><Search size={15} className="text-[#89958f]"/><input value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="بحث بالرقم أو الاسم" className="w-40 bg-transparent text-xs outline-none sm:w-52"/></div><button onClick={()=>void load()} aria-label="تحديث" className="rounded-xl border border-[#e1e9e4] p-2.5 text-[#65756d]"><RefreshCw size={15}/></button></div>
           </div>
           {error && <p role="alert" className="m-4 rounded-xl bg-[#fff4f1] p-3 text-xs text-[#a13e32]">{error}</p>}
           <div className="overflow-x-auto">
