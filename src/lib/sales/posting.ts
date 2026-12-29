@@ -114,7 +114,13 @@ async function assertOpenPeriod(tx: Transaction, companyId: string, entryDate: D
   if (!period) throw new Error("The document date is outside an open accounting period.");
 }
 
-function requireAccountType(expected: Map<string, string>, accountId: string, type: string) {\n  const existing = expected.get(accountId);\n  if (existing && existing !== type) throw new Error("A ledger account cannot serve multiple posting roles with different account types.");\n  expected.set(accountId, type);\n}\n\nasync function assertAccountTypes(tx: Transaction, companyId: string, expected: Map<string, string>) {
+function requireAccountType(expected: Map<string, string>, accountId: string, type: string) {
+  const existing = expected.get(accountId);
+  if (existing && existing !== type) throw new Error("A ledger account cannot serve multiple posting roles with different account types.");
+  expected.set(accountId, type);
+}
+
+async function assertAccountTypes(tx: Transaction, companyId: string, expected: Map<string, string>) {
   const ids = [...expected.keys()];
   const found = await tx.select({ id: accounts.id, type: accounts.type }).from(accounts)
     .where(and(eq(accounts.companyId, companyId), inArray(accounts.id, ids)));
