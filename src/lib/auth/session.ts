@@ -4,6 +4,20 @@ import { cookies } from "next/headers";
 import { db } from "@/db";
 import { authLoginAttempts, sessions, users } from "@/db/schema";
 
+const SESSION_COOKIE = "rightbook_session";
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+const MAX_LOGIN_ATTEMPTS = 5;
+
+function hashToken(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function loginIdentifier(email: string): string {
+  return hashToken(email.trim().toLowerCase());
+}
+
 export async function checkLoginThrottle(email: string): Promise<{ blocked: boolean; retryAfterSeconds: number }> {
   const identifierHash = loginIdentifier(email);
   const now = new Date();
