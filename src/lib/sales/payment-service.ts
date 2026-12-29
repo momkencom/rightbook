@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import {
   accounts, accountingPeriods, auditEvents, companies, customerPaymentAllocations,
@@ -51,10 +51,6 @@ async function assertAccountTypes(tx: Transaction, companyId: string, expected: 
   for (const account of found) if (account.type !== expected.get(account.id)) {
     throw new Error("Payment account " + account.id + " must have type " + expected.get(account.id) + ".");
   }
-}
-
-function allocationInputs(rows: Array<{ invoiceId: string; amount: string }>): AllocationInput[] {
-  return rows.map((row) => ({ documentId: row.invoiceId, amount: row.amount }));
 }
 
 export async function createCustomerPaymentDraft(input: {
@@ -154,7 +150,7 @@ export async function postCustomerPayment(input: {
       eq(customerPaymentAllocations.companyId, input.companyId), eq(customerPaymentAllocations.paymentId, payment.id)));
     const invoiceIds = allocations.map((allocation) => allocation.invoiceId);
     const invoices = invoiceIds.length ? await tx.select().from(salesInvoices).where(and(
-      eq(salesInvoices.companyId, input.companyId), inArray(salesInvoices.id, invoiceIds))).for("update") : [];
+      eq(salesInvoices.companyId, input.companyId), inArray(salesInvoices.id, invoiceIds))).orderBy(asc(salesInvoices.id)).for("update") : [];
     if (invoices.length !== invoiceIds.length) throw new Error("An allocated invoice no longer exists in this company.");
     const invoiceById = new Map(invoices.map((invoice) => [invoice.id, invoice]));
     const checks = allocations.map((allocation) => {
@@ -208,7 +204,7 @@ export async function postVendorPayment(input: {
       eq(vendorPaymentAllocations.companyId, input.companyId), eq(vendorPaymentAllocations.paymentId, payment.id)));
     const billIds = allocations.map((allocation) => allocation.billId);
     const bills = billIds.length ? await tx.select().from(purchaseBills).where(and(
-      eq(purchaseBills.companyId, input.companyId), inArray(purchaseBills.id, billIds))).for("update") : [];
+      eq(purchaseBills.companyId, input.companyId), inArray(purchaseBills.id, billIds))).orderBy(asc(purchaseBills.id)).for("update") : [];
     if (bills.length !== billIds.length) throw new Error("An allocated bill no longer exists in this company.");
     const billById = new Map(bills.map((bill) => [bill.id, bill]));
     const checks = allocations.map((allocation) => {
