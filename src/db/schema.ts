@@ -1,4 +1,5 @@
 // Keep generated PostgreSQL migrations synchronized with this schema.
+// The pull-request migration workflow owns the checked-in SQL baseline.
 import { sql } from "drizzle-orm";
 import { boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 
