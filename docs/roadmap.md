@@ -41,7 +41,8 @@
 - [ ] Payroll/projects integrations where legally supported
 - [x] Authenticated API routes for master data, sales/purchasing, reports, banking and inventory foundations
 - [x] Company-scoped, paginated audit-log API
-- [ ] Role/permission matrix, audit-log UI and full operational screens
+- [x] Arabic web screens for customers, vendors, catalog/tax codes, sales/purchase drafts, inventory, banking and core financial reports
+- [ ] Role/permission matrix, audit-log UI, payment workflows, edit/archive and full document detail screens
 - [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
