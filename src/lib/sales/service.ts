@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
   auditEvents, companies, customers, items, organizationMembers, purchaseBillLines,
   purchaseBills, salesInvoiceLines, salesInvoices, taxCodes, vendors,
@@ -24,18 +25,8 @@ type DraftDocumentInput = {
   lines: DraftLineInput[];
 };
 
-async function assertCompanyMembership(tx: Transaction, companyId: string, actorUserId: string) {
-  const [company] = await tx.select({ organizationId: companies.organizationId })
-    .from(companies).where(eq(companies.id, companyId));
-  if (!company) throw new Error("Company not found.");
-
-  const [member] = await tx.select({ id: organizationMembers.id })
-    .from(organizationMembers)
-    .where(and(
-      eq(organizationMembers.organizationId, company.organizationId),
-      eq(organizationMembers.userId, actorUserId),
-    ));
-  if (!member) throw new Error("Actor is not a member of the owning organization.");
+async function assertCompanyMembership(tx: Transaction, companyId: string, actorUserId: string, permission: Permission) {
+  await assertCompanyPermission(tx, companyId, actorUserId, permission);
 }
 
 async function prepareLines(
@@ -89,7 +80,7 @@ async function prepareLines(
 
 export async function createSalesInvoiceDraft(input: DraftDocumentInput & { customerId: string }) {
   return db.transaction(async (tx) => {
-    await assertCompanyMembership(tx, input.companyId, input.actorUserId);
+    await assertCompanyMembership(tx, input.companyId, input.actorUserId, "purchasing.write");
     const [customer] = await tx.select({
       id: customers.id, currency: customers.currency,
     }).from(customers).where(and(
