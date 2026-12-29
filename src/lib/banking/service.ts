@@ -19,9 +19,6 @@ function units(value: string): bigint {
   return BigInt(whole) * 10_000n + BigInt(fraction.padEnd(4, "0"));
 }
 
-function format(value: bigint): string {
-  return String(value / 10_000n) + "." + (value % 10_000n).toString().padStart(4, "0");
-}
 
 function validDate(value: Date | string): Date {
   const date = value instanceof Date ? value : new Date(value);
