@@ -11,7 +11,8 @@
 - [x] Exact decimal arithmetic and balanced journal validation
 - [x] Transactional journal posting with company and period checks
 - [x] Audit event emitted in the posting transaction
-- [ ] Migration generation and database integration tests
+- [x] Initial Drizzle PostgreSQL migration generated and committed with automatic schema-change regeneration
+- [ ] PostgreSQL migration-application and integration-test verification in CI
 - [x] Reversal workflow and account ledger
 
 ## Batch 3 — Sales and purchasing
@@ -33,7 +34,7 @@
 ## Batch 5 — Reporting and controls
 - [x] Trial balance, profit and loss and balance sheet calculations and company-scoped ledger queries
 - [ ] Cash flow statement and comparative reporting
-- [ ] Audit log, roles and permission matrix
+- [x] Company-scoped audit log API, role matrix and service-layer permission enforcement
 - [ ] Multi-currency revaluation and period close
 
 ## Batch 6 — Product completion
