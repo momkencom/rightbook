@@ -9,7 +9,7 @@ type Company = { id: string; name: string; baseCurrency: string };
 type Party = { id: string; displayName: string; currency: string };
 type CatalogItem = { id: string; name: string; salesPrice: string; purchasePrice: string };
 type TaxCode = { id: string; code: string; name: string; appliesTo: string };
-type MasterData = { customers: Party[]; vendors: Party[]; items: CatalogItem[]; taxCodes: TaxCode[] };
+type MasterData = { customers: Party[]; vendors: Party[]; items: CatalogItem[]; taxCodes: TaxCode[]; accounts: Array<{ id: string; code: string; type: string }> };
 type DocumentRow = {
   id: string; invoiceNumber?: string; billNumber?: string; customerName?: string; vendorName?: string;
   issueDate: string; dueDate: string; currency: string; total: string; amountPaid: string; status: string;
@@ -32,7 +32,7 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [masterData, setMasterData] = useState<MasterData>({ customers: [], vendors: [], items: [], taxCodes: [] });
+  const [masterData, setMasterData] = useState<MasterData>({ customers: [], vendors: [], items: [], taxCodes: [], accounts: [] });
   const [showCreate, setShowCreate] = useState(false);
   const [partyId, setPartyId] = useState("");
   const [itemId, setItemId] = useState("");
@@ -151,6 +151,32 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
     }
   }
 
+  async function postDocument(row: DocumentRow) {
+    if (!companyId) return;
+    const account = masterData.accounts.find((entry) => entry.code === (kind === "invoices" ? "1100" : "2000") &&
+      entry.type === (kind === "invoices" ? "asset" : "liability"));
+    if (!account) {
+      setError("الحساب الافتراضي للذمم غير موجود في دليل الحسابات.");
+      return;
+    }
+    setError("");
+    try {
+      const id = row.id;
+      const response = await fetch(view.endpoint + "/" + id + "/post", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyId,
+          ...(kind === "invoices" ? { receivableAccountId: account.id } : { payableAccountId: account.id }),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "تعذر ترحيل المستند.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر ترحيل المستند.");
+    }
+  }
+
   const filtered = rows.filter((row)=>{
     const number = kind === "invoices" ? row.invoiceNumber : row.billNumber;
     const party = kind === "invoices" ? row.customerName : row.vendorName;
@@ -186,8 +212,8 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
           {error && <p role="alert" className="m-4 rounded-xl bg-[#fff4f1] p-3 text-xs text-[#a13e32]">{error}</p>}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-right">
-              <thead className="bg-[#f8faf9] text-[11px] text-[#89958f]"><tr><th className="px-5 py-3">رقم المستند</th><th className="px-5 py-3">العميل / المورد</th><th className="px-5 py-3">التاريخ</th><th className="px-5 py-3">الاستحقاق</th><th className="px-5 py-3">الإجمالي</th><th className="px-5 py-3">المسدد</th><th className="px-5 py-3">الحالة</th></tr></thead>
-              <tbody>{loading ? <tr><td colSpan={7} className="p-8 text-center text-sm text-[#89958f]">جارٍ التحميل...</td></tr> : filtered.length===0 ? <tr><td colSpan={7} className="p-8 text-center text-sm text-[#89958f]">لا توجد مستندات لعرضها.</td></tr> : filtered.map((row)=><tr key={row.id} className="border-t border-[#f0f3f1] text-xs"><td className="px-5 py-4 font-semibold text-[#087f5b]">{kind==="invoices"?row.invoiceNumber:row.billNumber}</td><td className="px-5 py-4">{kind==="invoices"?row.customerName:row.vendorName}</td><td className="px-5 py-4 text-[#89958f]">{new Date(row.issueDate).toLocaleDateString("ar")}</td><td className="px-5 py-4 text-[#89958f]">{new Date(row.dueDate).toLocaleDateString("ar")}</td><td className="px-5 py-4 font-bold">{row.total} {row.currency}</td><td className="px-5 py-4">{row.amountPaid} {row.currency}</td><td className="px-5 py-4"><span className="rounded-full bg-[#eaf6f0] px-3 py-1 text-[10px] text-[#087f5b]">{statusLabels[row.status] ?? row.status}</span></td></tr>)}</tbody>
+              <thead className="bg-[#f8faf9] text-[11px] text-[#89958f]"><tr><th className="px-5 py-3">رقم المستند</th><th className="px-5 py-3">العميل / المورد</th><th className="px-5 py-3">التاريخ</th><th className="px-5 py-3">الاستحقاق</th><th className="px-5 py-3">الإجمالي</th><th className="px-5 py-3">المسدد</th><th className="px-5 py-3">الحالة</th><th className="px-5 py-3">إجراء</th></tr></thead>
+              <tbody>{loading ? <tr><td colSpan={8} className="p-8 text-center text-sm text-[#89958f]">جارٍ التحميل...</td></tr> : filtered.length===0 ? <tr><td colSpan={7} className="p-8 text-center text-sm text-[#89958f]">لا توجد مستندات لعرضها.</td></tr> : filtered.map((row)=><tr key={row.id} className="border-t border-[#f0f3f1] text-xs"><td className="px-5 py-4 font-semibold text-[#087f5b]">{kind==="invoices"?row.invoiceNumber:row.billNumber}</td><td className="px-5 py-4">{kind==="invoices"?row.customerName:row.vendorName}</td><td className="px-5 py-4 text-[#89958f]">{new Date(row.issueDate).toLocaleDateString("ar")}</td><td className="px-5 py-4 text-[#89958f]">{new Date(row.dueDate).toLocaleDateString("ar")}</td><td className="px-5 py-4 font-bold">{row.total} {row.currency}</td><td className="px-5 py-4">{row.amountPaid} {row.currency}</td><td className="px-5 py-4"><span className="rounded-full bg-[#eaf6f0] px-3 py-1 text-[10px] text-[#087f5b]">{statusLabels[row.status] ?? row.status}</span></td><td className="px-5 py-4">{row.status === "draft" ? <button onClick={()=>void postDocument(row)} className="rounded-lg bg-[#087f5b] px-3 py-1.5 text-[10px] font-bold text-white">ترحيل</button> : <span className="text-[#a2ada6]">—</span>}</td></tr>)}</tbody>
             </table>
           </div>
         </section>
