@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
+import { assertCompanyPermission } from "@/lib/auth/permissions";
 import { accounts, accountingPeriods, auditEvents, companies, customerPayments, journalEntries, journalLines, organizationMembers, purchaseBills, salesInvoices, vendorPayments } from "@/db/schema";
 import { buildReversalJournalLines } from "./reversal";
 
