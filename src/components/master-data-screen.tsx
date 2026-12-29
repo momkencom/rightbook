@@ -6,7 +6,6 @@ import { Plus, RefreshCw, Search } from "lucide-react";
 
 type Company = { id: string; name: string; baseCurrency: string };
 type Customer = { id: string; code: string; displayName: string; currency: string; email?: string | null; status: string };
-type Vendor = Customer;
 
 type Props = { kind: "customers" | "vendors" };
 
