@@ -44,13 +44,18 @@ function dateKey(value: Date | string): string {
   return date.toISOString().slice(0, 10);
 }
 
+export function validateStatementRange(startDateInput: string, endDateInput: string) {
+  const startDate = dateKey(startDateInput);
+  const endDate = dateKey(endDateInput);
+  if (startDate > endDate) throw new Error("Statement start date must be on or before end date.");
+  return { startDate, endDate };
+}
+
 export function buildPartyStatement(
   source: StatementSource[],
   options: { startDate: string; endDate: string; direction: StatementDirection },
 ): PartyStatement {
-  const startDate = dateKey(options.startDate);
-  const endDate = dateKey(options.endDate);
-  if (startDate > endDate) throw new Error("Statement start date must be on or before end date.");
+  const { startDate, endDate } = validateStatementRange(options.startDate, options.endDate);
 
   const events = source.map((item) => ({
     ...item,
