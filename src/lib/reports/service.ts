@@ -31,7 +31,7 @@ export async function getReceivablesAging(input: {
 }) {
   await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
   const rows = await db.select({
-    id: salesInvoices.id, partyId: customers.id, partyName: customers.name,
+    id: salesInvoices.id, partyId: customers.id, partyName: customers.displayName,
     documentNumber: salesInvoices.invoiceNumber, dueDate: salesInvoices.dueDate,
     currency: salesInvoices.currency, total: salesInvoices.total, amountPaid: salesInvoices.amountPaid,
   }).from(salesInvoices).innerJoin(customers, and(
@@ -49,7 +49,7 @@ export async function getPayablesAging(input: {
 }) {
   await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId));
   const rows = await db.select({
-    id: purchaseBills.id, partyId: vendors.id, partyName: vendors.name,
+    id: purchaseBills.id, partyId: vendors.id, partyName: vendors.displayName,
     documentNumber: purchaseBills.billNumber, dueDate: purchaseBills.dueDate,
     currency: purchaseBills.currency, total: purchaseBills.total, amountPaid: purchaseBills.amountPaid,
   }).from(purchaseBills).innerJoin(vendors, and(
