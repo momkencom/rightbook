@@ -15,7 +15,7 @@ RightBook uses PostgreSQL with Drizzle ORM. The complete current schema is repre
 - npm run db:check validates the committed migration history.
 - npm run db:migrate applies migrations to the configured PostgreSQL database.
 - The Generate Drizzle migrations GitHub Actions workflow regenerates and commits migration files when schema.ts or drizzle.config.ts changes on the feature/foundation pull request branch.
-- CI validates the migration history before running tests and the production build.
+- CI starts an ephemeral PostgreSQL 16 service, validates migration history, applies migrations, checks core tables with an integration test, then runs unit tests and the production build.
 
 Never run schema push against production as a substitute for reviewed migrations. Generate and review a migration, validate it in CI, apply it to a non-production PostgreSQL database, and only then plan production rollout.
 
