@@ -16,8 +16,10 @@ All routes below require the RightBook session cookie except login and health ch
 - POST /api/master-data/tax-codes
 
 ## Sales and purchasing
+- GET /api/sales/invoices?companyId=...&status=draft&limit=50&offset=0
 - POST /api/sales/invoices
 - POST /api/sales/invoices/{invoiceId}/post
+- GET /api/purchasing/bills?companyId=...&status=draft&limit=50&offset=0
 - POST /api/purchasing/bills
 - POST /api/purchasing/bills/{billId}/post
 - POST /api/sales/customer-payments
