@@ -1,17 +1,13 @@
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import { accounts, accountingPeriods, auditEvents, companies, customerPayments, journalEntries, journalLines, organizationMembers, purchaseBills, salesInvoices, vendorPayments } from "@/db/schema";
 import { buildReversalJournalLines } from "./reversal";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function assertMember(tx: Transaction, companyId: string, actorUserId: string) {
-  const [company] = await tx.select({ organizationId: companies.organizationId }).from(companies)
-    .where(eq(companies.id, companyId));
-  if (!company) throw new Error("Company not found.");
-  const [member] = await tx.select({ id: organizationMembers.id }).from(organizationMembers)
-    .where(and(eq(organizationMembers.organizationId, company.organizationId), eq(organizationMembers.userId, actorUserId)));
-  if (!member) throw new Error("Actor is not a member of the owning organization.");
+  await assertCompanyPermission(tx, companyId, actorUserId, "accounting.write");
 }
 
 export async function reverseJournalEntry(input: {
