@@ -1,14 +1,10 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import { companies, customerPayments, customers, items, organizationMembers, purchaseBillLines, purchaseBills, salesInvoiceLines, salesInvoices, taxCodes, vendorPayments, vendors } from "@/db/schema";
 
-async function assertMember(companyId: string, actorUserId: string) {
-  const [company] = await db.select({ organizationId: companies.organizationId }).from(companies)
-    .where(eq(companies.id, companyId));
-  if (!company) throw new Error("Company not found.");
-  const [member] = await db.select({ id: organizationMembers.id }).from(organizationMembers)
-    .where(and(eq(organizationMembers.organizationId, company.organizationId), eq(organizationMembers.userId, actorUserId)));
-  if (!member) throw new Error("Actor is not a member of the owning organization.");
+async function assertMember(companyId: string, actorUserId: string, permission: Permission) {
+  await db.transaction(async (tx) => assertCompanyPermission(tx, companyId, actorUserId, permission));
 }
 
 function pagination(limit?: number, offset?: number) {
@@ -21,7 +17,7 @@ function pagination(limit?: number, offset?: number) {
 export async function listSalesInvoices(input: {
   companyId: string; actorUserId: string; status?: string; limit?: number; offset?: number;
 }) {
-  await assertMember(input.companyId, input.actorUserId);
+  await assertMember(input.companyId, input.actorUserId, "sales.read");
   const page = pagination(input.limit, input.offset);
   const conditions = [eq(salesInvoices.companyId, input.companyId)];
   if (input.status) conditions.push(eq(salesInvoices.status, input.status));
@@ -43,7 +39,7 @@ export async function listSalesInvoices(input: {
 export async function listPurchaseBills(input: {
   companyId: string; actorUserId: string; status?: string; limit?: number; offset?: number;
 }) {
-  await assertMember(input.companyId, input.actorUserId);
+  await assertMember(input.companyId, input.actorUserId, "purchasing.read");
   const page = pagination(input.limit, input.offset);
   const conditions = [eq(purchaseBills.companyId, input.companyId)];
   if (input.status) conditions.push(eq(purchaseBills.status, input.status));
@@ -63,7 +59,7 @@ export async function listPurchaseBills(input: {
 }
 
 export async function getSalesInvoiceDetails(input: { companyId: string; actorUserId: string; invoiceId: string }) {
-  await assertMember(input.companyId, input.actorUserId);
+  await assertMember(input.companyId, input.actorUserId, "sales.read");
   const [invoice] = await db.select({
     id: salesInvoices.id, invoiceNumber: salesInvoices.invoiceNumber,
     customerId: salesInvoices.customerId, customerName: customers.displayName,
@@ -90,7 +86,7 @@ export async function getSalesInvoiceDetails(input: { companyId: string; actorUs
 }
 
 export async function getPurchaseBillDetails(input: { companyId: string; actorUserId: string; billId: string }) {
-  await assertMember(input.companyId, input.actorUserId);
+  await assertMember(input.companyId, input.actorUserId, "purchasing.read");
   const [bill] = await db.select({
     id: purchaseBills.id, billNumber: purchaseBills.billNumber,
     vendorId: purchaseBills.vendorId, vendorName: vendors.displayName,
@@ -117,7 +113,7 @@ export async function getPurchaseBillDetails(input: { companyId: string; actorUs
 }
 
 export async function listCustomerPayments(input: { companyId: string; actorUserId: string; limit?: number; offset?: number }) {
-  await assertMember(input.companyId, input.actorUserId);
+  await assertMember(input.companyId, input.actorUserId, "sales.read");
   const page = pagination(input.limit, input.offset);
   const rows = await db.select({
     id: customerPayments.id, paymentNumber: customerPayments.paymentNumber,
@@ -133,7 +129,7 @@ export async function listCustomerPayments(input: { companyId: string; actorUser
 }
 
 export async function listVendorPayments(input: { companyId: string; actorUserId: string; limit?: number; offset?: number }) {
-  await assertMember(input.companyId, input.actorUserId);
+  await assertMember(input.companyId, input.actorUserId, "purchasing.read");
   const page = pagination(input.limit, input.offset);
   const rows = await db.select({
     id: vendorPayments.id, paymentNumber: vendorPayments.paymentNumber,
