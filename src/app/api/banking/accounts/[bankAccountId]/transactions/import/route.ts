@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedRequestUser } from "@/lib/auth/request";
-import { importBankTransactions, listBankTransactions } from "@/lib/banking/service";
+import { importBankTransactions } from "@/lib/banking/service";
 const schema = z.object({ companyId: z.string().uuid(), transactions: z.array(z.object({ externalId: z.string().trim().min(1).max(120), transactionDate: z.string().min(1), description: z.string().trim().min(1).max(240), reference: z.string().max(120).optional(), direction: z.enum(["in", "out"]), amount: z.string().min(1).max(40) })).min(1).max(1000) });
 export async function POST(request: NextRequest, context: { params: Promise<{ bankAccountId: string }> }) {
  const user = await getAuthenticatedRequestUser(request);
