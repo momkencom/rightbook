@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 
 export const organizations = pgTable("organizations", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -15,6 +15,30 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [uniqueIndex("users_email_uq").on(table.email)]);
+
+export const sessions = pgTable("sessions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("sessions_token_hash_uq").on(table.tokenHash),
+  index("sessions_user_expiry_idx").on(table.userId, table.expiresAt),
+]);
+
+export const authLoginAttempts = pgTable("auth_login_attempts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  identifierHash: varchar("identifier_hash", { length: 64 }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull(),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("auth_login_attempts_identifier_uq").on(table.identifierHash),
+  check("auth_login_attempts_attempts_check", sql`${table.attempts} >= 0`),
+]);
 
 export const organizationMembers = pgTable("organization_members", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -546,7 +570,7 @@ export const auditEvents = pgTable("audit_events", {
 ]);
 
 export const schema = {
-  organizations, users, organizationMembers, companies, accounts, accountingPeriods,
+  organizations, users, sessions, authLoginAttempts, organizationMembers, companies, accounts, accountingPeriods,
   journalEntries, journalLines, customers, vendors, taxCodes, items, salesQuotes,
   salesQuoteLines, salesInvoices, salesInvoiceLines, purchaseBills, purchaseBillLines,
   customerPayments, customerPaymentAllocations, vendorPayments, vendorPaymentAllocations,
