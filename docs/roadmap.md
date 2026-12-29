@@ -23,7 +23,7 @@
 - [x] Customer receipts and vendor payments with exact allocations, over-allocation prevention and transactional ledger posting\n- [x] Receivables and payables aging reports by currency (current, 1–30, 31–60, 61–90, over 90 days)
 
 ## Batch 4 — Banking and inventory
-- [ ] Bank accounts, imports and reconciliation
+- [x] Base-currency bank accounts, idempotent statement-row imports, journal matching and exact statement reconciliation\n- [ ] CSV/OFX/QIF parsers, direct bank feeds and multi-currency bank reconciliation
 - [x] Warehouses, stock receipts/issues, on-hand balances and moving weighted-average valuation\n- [ ] Purchase orders, transfers, stock counts and inventory-to-ledger integration
 
 ## Batch 5 — Reporting and controls
