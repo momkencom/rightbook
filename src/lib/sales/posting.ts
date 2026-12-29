@@ -105,7 +105,7 @@ export async function postSalesInvoice(input: {
     await tx.insert(journalLines).values(journalLinesInput.map((line) => ({
       companyId: input.companyId, journalEntryId: entry.id, ...line,
     })));
-    const [updated] = await tx.update(salesInvoices).set({ status: "issued", issuedAt: new Date() })
+    const [updated] = await tx.update(salesInvoices).set({ status: "issued", issuedAt: new Date(), journalEntryId: entry.id })
       .where(and(eq(salesInvoices.id, invoice.id), eq(salesInvoices.companyId, input.companyId), eq(salesInvoices.status, "draft")))
       .returning({ id: salesInvoices.id, invoiceNumber: salesInvoices.invoiceNumber });
     if (!updated) throw new Error("Invoice changed while posting; retry after refreshing.");
@@ -170,7 +170,7 @@ export async function postPurchaseBill(input: {
     await tx.insert(journalLines).values(journalLinesInput.map((line) => ({
       companyId: input.companyId, journalEntryId: entry.id, ...line,
     })));
-    const [updated] = await tx.update(purchaseBills).set({ status: "recorded", recordedAt: new Date() })
+    const [updated] = await tx.update(purchaseBills).set({ status: "recorded", recordedAt: new Date(), journalEntryId: entry.id })
       .where(and(eq(purchaseBills.id, bill.id), eq(purchaseBills.companyId, input.companyId), eq(purchaseBills.status, "draft")))
       .returning({ id: purchaseBills.id, billNumber: purchaseBills.billNumber });
     if (!updated) throw new Error("Bill changed while posting; retry after refreshing.");
