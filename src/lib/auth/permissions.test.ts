@@ -5,7 +5,7 @@ import { hasPermission } from "./permissions";
 test("owners and admins can perform every supported operation", () => {
   for (const role of ["owner", "admin"]) {
     for (const permission of [
-      "company.read", "master_data.read", "master_data.write", "sales.read", "sales.write",
+      "company.read", "members.manage", "master_data.read", "master_data.write", "sales.read", "sales.write",
       "purchasing.read", "purchasing.write", "accounting.read", "accounting.write",
       "banking.read", "banking.write", "inventory.read", "inventory.write", "reports.read", "audit.read",
     ] as const) assert.equal(hasPermission(role, permission), true);
@@ -22,6 +22,7 @@ test("viewer role is read-only and cannot post or mutate master data", () => {
 
 test("domain roles are constrained to their responsibilities", () => {
   assert.equal(hasPermission("sales", "sales.write"), true);
+  assert.equal(hasPermission("sales", "members.manage"), false);
   assert.equal(hasPermission("sales", "purchasing.write"), false);
   assert.equal(hasPermission("purchasing", "purchasing.write"), true);
   assert.equal(hasPermission("purchasing", "sales.write"), false);
