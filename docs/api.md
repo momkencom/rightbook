@@ -34,6 +34,8 @@ All routes below require the RightBook session cookie except login and health ch
 - GET /api/purchasing/vendor-payments?companyId=...&limit=50&offset=0
 - POST /api/purchasing/vendor-payments
 - POST /api/purchasing/vendor-payments/{paymentId}/post
+- GET /api/reports/customer-statement?companyId=...&customerId=...&currency=...&startDate=...&endDate=...
+- GET /api/reports/vendor-statement?companyId=...&vendorId=...&currency=...&startDate=...&endDate=...
 
 ## Audit log
 - GET /api/audit-log?companyId=...&limit=50&offset=0&entityType=...
@@ -68,4 +70,4 @@ All routes below require the RightBook session cookie except login and health ch
 - Purchase orders, transfers, stock counts, inventory-to-ledger posting and COGS automation.
 - Invitation lifecycle, password reset and MFA; service-layer role/permission checks are implemented for the current API surface.
 - Pagination, idempotency keys for write APIs, structured error codes, OpenAPI generation and API integration tests.
-- Remaining full CRUD/detail screens, customer/vendor statements and live dashboard data binding.
+- Remaining full CRUD/detail screens and live dashboard data binding.
