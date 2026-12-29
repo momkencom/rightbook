@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
-  auditEvents, companies, customers, items, organizationMembers, purchaseBillLines,
+  auditEvents, customers, items, purchaseBillLines,
   purchaseBills, salesInvoiceLines, salesInvoices, taxCodes, vendors,
 } from "@/db/schema";
 import { calculateDocumentLines, validateDocumentDraft, type DocumentLineInput } from "./documents";
