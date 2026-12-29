@@ -3,13 +3,13 @@ import { db } from "@/db";
 import { companies, organizationMembers } from "@/db/schema";
 
 export type Permission =
-  | "company.read" | "master_data.read" | "master_data.write"
+  | "company.read" | "members.manage" | "master_data.read" | "master_data.write"
   | "sales.read" | "sales.write" | "purchasing.read" | "purchasing.write"
   | "accounting.read" | "accounting.write" | "banking.read" | "banking.write"
   | "inventory.read" | "inventory.write" | "reports.read" | "audit.read";
 
 const all: Permission[] = [
-  "company.read","master_data.read","master_data.write","sales.read","sales.write",
+  "company.read","members.manage","master_data.read","master_data.write","sales.read","sales.write",
   "purchasing.read","purchasing.write","accounting.read","accounting.write",
   "banking.read","banking.write","inventory.read","inventory.write","reports.read","audit.read",
 ];
