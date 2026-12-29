@@ -47,8 +47,8 @@
 - [x] Arabic web screens for customers, vendors, catalog/tax codes, sales/purchase drafts, inventory, banking, core financial reports and basic receipt/payment posting
 - [x] Organization role-based permission policy and service-layer enforcement for domain operations
 - [x] Owner/admin member role management API and Arabic settings screen
-- [x] Arabic paginated audit-log UI and receipt/vendor payment workspaces
-- [ ] Member invitations, multi-document allocation UI, edit/archive and full document detail screens
+- [x] Arabic paginated audit-log UI and receipt/vendor payment workspaces with multi-document allocation
+- [ ] Member invitations, edit/archive and full document detail screens
 - [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
