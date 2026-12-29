@@ -27,6 +27,7 @@ export function MasterDataScreen({ kind }: Props) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [actionId, setActionId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -101,6 +102,29 @@ export function MasterDataScreen({ kind }: Props) {
     }
   }
 
+
+  async function toggleArchive(row: Customer) {
+    if (!companyId || actionId) return;
+    const active = row.status !== "active";
+    const confirmation = active ? "إعادة تنشيط هذا السجل؟" : "أرشفة هذا السجل؟ لن يظهر ضمن السجلات النشطة للاستخدام في معاملات جديدة.";
+    if (!window.confirm(confirmation)) return;
+    setActionId(row.id);
+    setError("");
+    try {
+      const response = await fetch("/api/master-data/" + kind + "/" + row.id, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId, active }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "تعذر تحديث حالة السجل.");
+      await loadRows();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر تحديث حالة السجل.");
+    } finally {
+      setActionId("");
+    }
+  }
+
   const filtered = rows.filter((row) => (row.displayName + " " + row.code).toLowerCase().includes(search.toLowerCase()));
 
   return (
@@ -138,8 +162,8 @@ export function MasterDataScreen({ kind }: Props) {
           {error && <p role="alert" className="m-4 rounded-xl bg-[#fff4f1] p-3 text-xs text-[#a13e32]">{error}</p>}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[580px] text-right">
-              <thead className="bg-[#f8faf9] text-[11px] text-[#89958f]"><tr><th className="px-5 py-3">الرمز</th><th className="px-5 py-3">الاسم</th><th className="px-5 py-3">البريد الإلكتروني</th><th className="px-5 py-3">العملة</th><th className="px-5 py-3">الحالة</th></tr></thead>
-              <tbody>{loading ? <tr><td colSpan={5} className="p-8 text-center text-sm text-[#89958f]">جارٍ التحميل...</td></tr> : filtered.length === 0 ? <tr><td colSpan={5} className="p-8 text-center text-sm text-[#89958f]">{config.empty}</td></tr> : filtered.map((row)=><tr key={row.id} className="border-t border-[#f0f3f1] text-sm"><td className="px-5 py-4 font-mono text-xs text-[#687871]">{row.code}</td><td className="px-5 py-4 font-semibold">{row.displayName}</td><td className="px-5 py-4 text-xs text-[#89958f]">{row.email || "—"}</td><td className="px-5 py-4 text-xs">{row.currency}</td><td className="px-5 py-4"><span className="rounded-full bg-[#eaf6f0] px-3 py-1 text-[10px] text-[#087f5b]">{row.status === "active" ? "نشط" : row.status}</span></td></tr>)}</tbody>
+              <thead className="bg-[#f8faf9] text-[11px] text-[#89958f]"><tr><th className="px-5 py-3">الرمز</th><th className="px-5 py-3">الاسم</th><th className="px-5 py-3">البريد الإلكتروني</th><th className="px-5 py-3">العملة</th><th className="px-5 py-3">الحالة</th><th className="px-5 py-3">إجراء</th></tr></thead>
+              <tbody>{loading ? <tr><td colSpan={6} className="p-8 text-center text-sm text-[#89958f]">جارٍ التحميل...</td></tr> : filtered.length === 0 ? <tr><td colSpan={5} className="p-8 text-center text-sm text-[#89958f]">{config.empty}</td></tr> : filtered.map((row)=><tr key={row.id} className="border-t border-[#f0f3f1] text-sm"><td className="px-5 py-4 font-mono text-xs text-[#687871]">{row.code}</td><td className="px-5 py-4 font-semibold">{row.displayName}</td><td className="px-5 py-4 text-xs text-[#89958f]">{row.email || "—"}</td><td className="px-5 py-4 text-xs">{row.currency}</td><td className="px-5 py-4"><span className={"rounded-full px-3 py-1 text-[10px] " + (row.status === "active" ? "bg-[#eaf6f0] text-[#087f5b]" : "bg-[#f1f3f2] text-[#65756d]")}>{row.status === "active" ? "نشط" : "مؤرشف"}</span></td><td className="px-5 py-4"><button disabled={actionId === row.id} onClick={() => void toggleArchive(row)} className="text-xs font-semibold text-[#087f5b] disabled:opacity-50">{actionId === row.id ? "جارٍ التحديث..." : row.status === "active" ? "أرشفة" : "إعادة تنشيط"}</button></td></tr>)}</tbody>
             </table>
           </div>
         </section>
