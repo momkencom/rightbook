@@ -80,7 +80,7 @@ async function prepareLines(
 
 export async function createSalesInvoiceDraft(input: DraftDocumentInput & { customerId: string }) {
   return db.transaction(async (tx) => {
-    await assertCompanyMembership(tx, input.companyId, input.actorUserId, "purchasing.write");
+    await assertCompanyMembership(tx, input.companyId, input.actorUserId, "sales.write");
     const [customer] = await tx.select({
       id: customers.id, currency: customers.currency,
     }).from(customers).where(and(
@@ -123,7 +123,7 @@ export async function createSalesInvoiceDraft(input: DraftDocumentInput & { cust
 
 export async function createPurchaseBillDraft(input: DraftDocumentInput & { vendorId: string; vendorReference?: string }) {
   return db.transaction(async (tx) => {
-    await assertCompanyMembership(tx, input.companyId, input.actorUserId);
+    await assertCompanyMembership(tx, input.companyId, input.actorUserId, "purchasing.write");
     const [vendor] = await tx.select({
       id: vendors.id, currency: vendors.currency,
     }).from(vendors).where(and(
