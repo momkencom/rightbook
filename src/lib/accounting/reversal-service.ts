@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { accounts, accountingPeriods, auditEvents, companies, journalEntries, journalLines, organizationMembers } from "@/db/schema";
+import { accounts, accountingPeriods, auditEvents, companies, customerPayments, journalEntries, journalLines, organizationMembers, purchaseBills, salesInvoices, vendorPayments } from "@/db/schema";
 import { buildReversalJournalLines } from "./reversal";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -27,6 +27,17 @@ export async function reverseJournalEntry(input: {
     if (original.status !== "posted") throw new Error("Only posted journal entries can be reversed.");
     if (original.entryNumber.startsWith("REV-")) throw new Error("A reversal entry cannot itself be reversed.");
     await assertMember(tx, input.companyId, input.actorUserId);
+    const [salesSource] = await tx.select({ id: salesInvoices.id }).from(salesInvoices)
+      .where(and(eq(salesInvoices.companyId, input.companyId), eq(salesInvoices.journalEntryId, original.id))).limit(1);
+    const [purchaseSource] = await tx.select({ id: purchaseBills.id }).from(purchaseBills)
+      .where(and(eq(purchaseBills.companyId, input.companyId), eq(purchaseBills.journalEntryId, original.id))).limit(1);
+    const [customerPaymentSource] = await tx.select({ id: customerPayments.id }).from(customerPayments)
+      .where(and(eq(customerPayments.companyId, input.companyId), eq(customerPayments.journalEntryId, original.id))).limit(1);
+    const [vendorPaymentSource] = await tx.select({ id: vendorPayments.id }).from(vendorPayments)
+      .where(and(eq(vendorPayments.companyId, input.companyId), eq(vendorPayments.journalEntryId, original.id))).limit(1);
+    if (salesSource || purchaseSource || customerPaymentSource || vendorPaymentSource) {
+      throw new Error("Document-linked entries must be reversed through their source-document workflow.");
+    }
     const [period] = await tx.select({ id: accountingPeriods.id }).from(accountingPeriods).where(and(
       eq(accountingPeriods.companyId, input.companyId), eq(accountingPeriods.status, "open"),
       lte(accountingPeriods.startsAt, reversalDate), gte(accountingPeriods.endsAt, reversalDate))).limit(1);
