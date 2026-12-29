@@ -164,3 +164,101 @@ export async function createPurchaseBillDraft(input: DraftDocumentInput & { vend
     return { ...bill, ...totals, status: "draft" as const };
   });
 }
+
+
+import { isEditableDraftStatus } from "./document-state";
+
+export async function updateSalesInvoiceDraft(input: DraftDocumentInput & { invoiceId: string; customerId: string }) {
+  return db.transaction(async (tx) => {
+    const [invoice] = await tx.select().from(salesInvoices)
+      .where(and(eq(salesInvoices.id, input.invoiceId), eq(salesInvoices.companyId, input.companyId)))
+      .for("update");
+    if (!invoice) throw new Error("Sales invoice not found for this company.");
+    if (!isEditableDraftStatus(invoice.status)) throw new Error("Only draft sales invoices can be edited.");
+    await assertCompanyMembership(tx, input.companyId, input.actorUserId, "sales.write");
+
+    const [customer] = await tx.select({ id: customers.id, currency: customers.currency })
+      .from(customers).where(and(
+        eq(customers.id, input.customerId), eq(customers.companyId, input.companyId),
+        eq(customers.status, "active"),
+      ));
+    if (!customer) throw new Error("Active customer not found for this company.");
+    if (customer.currency !== input.currency) throw new Error("Invoice currency must match the customer's configured currency.");
+
+    const draftLines = await prepareLines(tx, input.companyId, input.lines, "sales");
+    const totals = validateDocumentDraft({
+      currency: input.currency, issueDate: input.issueDate, dueDate: input.dueDate,
+      lines: draftLines.map((line) => ({
+        description: line.description, quantity: line.quantity, unitPrice: line.unitPrice, taxRate: line.taxRate,
+      })),
+    });
+    const [updated] = await tx.update(salesInvoices).set({
+      customerId: customer.id, invoiceNumber: input.documentNumber,
+      issueDate: new Date(input.issueDate), dueDate: new Date(input.dueDate),
+      currency: input.currency, memo: input.memo ?? null, ...totals,
+    }).where(and(
+      eq(salesInvoices.id, invoice.id), eq(salesInvoices.companyId, input.companyId),
+      eq(salesInvoices.status, "draft"),
+    )).returning({ id: salesInvoices.id, invoiceNumber: salesInvoices.invoiceNumber });
+    if (!updated) throw new Error("Invoice changed while being edited; refresh and retry.");
+    await tx.delete(salesInvoiceLines).where(and(
+      eq(salesInvoiceLines.companyId, input.companyId), eq(salesInvoiceLines.invoiceId, invoice.id),
+    ));
+    await tx.insert(salesInvoiceLines).values(draftLines.map((line) => ({ ...line, invoiceId: invoice.id })));
+    await tx.insert(auditEvents).values({
+      companyId: input.companyId, actorUserId: input.actorUserId,
+      entityType: "sales_invoice", entityId: invoice.id, action: "draft_updated",
+      details: { invoiceNumber: updated.invoiceNumber, ...totals, lineCount: draftLines.length },
+    });
+    return { ...updated, ...totals, status: "draft" as const };
+  });
+}
+
+export async function updatePurchaseBillDraft(input: DraftDocumentInput & {
+  billId: string; vendorId: string; vendorReference?: string;
+}) {
+  return db.transaction(async (tx) => {
+    const [bill] = await tx.select().from(purchaseBills)
+      .where(and(eq(purchaseBills.id, input.billId), eq(purchaseBills.companyId, input.companyId)))
+      .for("update");
+    if (!bill) throw new Error("Purchase bill not found for this company.");
+    if (!isEditableDraftStatus(bill.status)) throw new Error("Only draft purchase bills can be edited.");
+    await assertCompanyMembership(tx, input.companyId, input.actorUserId, "purchasing.write");
+
+    const [vendor] = await tx.select({ id: vendors.id, currency: vendors.currency })
+      .from(vendors).where(and(
+        eq(vendors.id, input.vendorId), eq(vendors.companyId, input.companyId),
+        eq(vendors.status, "active"),
+      ));
+    if (!vendor) throw new Error("Active vendor not found for this company.");
+    if (vendor.currency !== input.currency) throw new Error("Bill currency must match the vendor's configured currency.");
+
+    const draftLines = await prepareLines(tx, input.companyId, input.lines, "purchase");
+    const totals = validateDocumentDraft({
+      currency: input.currency, issueDate: input.issueDate, dueDate: input.dueDate,
+      lines: draftLines.map((line) => ({
+        description: line.description, quantity: line.quantity, unitPrice: line.unitPrice, taxRate: line.taxRate,
+      })),
+    });
+    const [updated] = await tx.update(purchaseBills).set({
+      vendorId: vendor.id, billNumber: input.documentNumber,
+      vendorReference: input.vendorReference ?? null,
+      issueDate: new Date(input.issueDate), dueDate: new Date(input.dueDate),
+      currency: input.currency, memo: input.memo ?? null, ...totals,
+    }).where(and(
+      eq(purchaseBills.id, bill.id), eq(purchaseBills.companyId, input.companyId),
+      eq(purchaseBills.status, "draft"),
+    )).returning({ id: purchaseBills.id, billNumber: purchaseBills.billNumber });
+    if (!updated) throw new Error("Bill changed while being edited; refresh and retry.");
+    await tx.delete(purchaseBillLines).where(and(
+      eq(purchaseBillLines.companyId, input.companyId), eq(purchaseBillLines.billId, bill.id),
+    ));
+    await tx.insert(purchaseBillLines).values(draftLines.map((line) => ({ ...line, billId: bill.id })));
+    await tx.insert(auditEvents).values({
+      companyId: input.companyId, actorUserId: input.actorUserId,
+      entityType: "purchase_bill", entityId: bill.id, action: "draft_updated",
+      details: { billNumber: updated.billNumber, ...totals, lineCount: draftLines.length },
+    });
+    return { ...updated, ...totals, status: "draft" as const };
+  });
+}
