@@ -40,6 +40,7 @@
 - [ ] English LTR experience and localization
 - [ ] Payroll/projects integrations where legally supported
 - [x] Authenticated API routes for master data, sales/purchasing, reports, banking and inventory foundations
+- [x] Company-scoped, paginated audit-log API
 - [ ] Role/permission matrix, audit-log UI and full operational screens
 - [ ] Import/export, observability and deployment hardening
 
