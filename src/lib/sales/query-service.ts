@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
-import { companies, customerPayments, customers, items, organizationMembers, purchaseBillLines, purchaseBills, salesInvoiceLines, salesInvoices, taxCodes, vendorPayments, vendors } from "@/db/schema";
+import { customerPayments, customers, items, purchaseBillLines, purchaseBills, salesInvoiceLines, salesInvoices, taxCodes, vendorPayments, vendors } from "@/db/schema";
 
 async function assertMember(companyId: string, actorUserId: string, permission: Permission) {
   await db.transaction(async (tx) => assertCompanyPermission(tx, companyId, actorUserId, permission));
