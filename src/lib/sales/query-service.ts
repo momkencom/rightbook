@@ -61,3 +61,73 @@ export async function listPurchaseBills(input: {
     .limit(page.limit).offset(page.offset);
   return { rows, ...page };
 }
+
+export async function getSalesInvoiceDetails(input: { companyId: string; actorUserId: string; invoiceId: string }) {
+  await assertMember(input.companyId, input.actorUserId);
+  const [invoice] = await db.select({
+    id: salesInvoices.id, invoiceNumber: salesInvoices.invoiceNumber,
+    customerId: salesInvoices.customerId, customerName: customers.displayName,
+    issueDate: salesInvoices.issueDate, dueDate: salesInvoices.dueDate,
+    currency: salesInvoices.currency, subtotal: salesInvoices.subtotal,
+    taxTotal: salesInvoices.taxTotal, total: salesInvoices.total,
+    amountPaid: salesInvoices.amountPaid, status: salesInvoices.status,
+    memo: salesInvoices.memo, journalEntryId: salesInvoices.journalEntryId,
+  }).from(salesInvoices).innerJoin(customers, and(
+    eq(customers.id, salesInvoices.customerId), eq(customers.companyId, salesInvoices.companyId),
+  )).where(and(eq(salesInvoices.companyId, input.companyId), eq(salesInvoices.id, input.invoiceId))).limit(1);
+  if (!invoice) throw new Error("Sales invoice not found for this company.");
+  const lines = await db.select({
+    id: (await import("@/db/schema")).salesInvoiceLines.id,
+    description: (await import("@/db/schema")).salesInvoiceLines.description,
+    quantity: (await import("@/db/schema")).salesInvoiceLines.quantity,
+    unitPrice: (await import("@/db/schema")).salesInvoiceLines.unitPrice,
+    lineSubtotal: (await import("@/db/schema")).salesInvoiceLines.lineSubtotal,
+    taxRate: (await import("@/db/schema")).salesInvoiceLines.taxRate,
+    taxAmount: (await import("@/db/schema")).salesInvoiceLines.taxAmount,
+    lineTotal: (await import("@/db/schema")).salesInvoiceLines.lineTotal,
+    itemName: (await import("@/db/schema")).items.name,
+    taxCodeName: (await import("@/db/schema")).taxCodes.name,
+  }).from((await import("@/db/schema")).salesInvoiceLines)
+    .leftJoin((await import("@/db/schema")).items, eq((await import("@/db/schema")).items.id, (await import("@/db/schema")).salesInvoiceLines.itemId))
+    .leftJoin((await import("@/db/schema")).taxCodes, eq((await import("@/db/schema")).taxCodes.id, (await import("@/db/schema")).salesInvoiceLines.taxCodeId))
+    .where(and(
+      eq((await import("@/db/schema")).salesInvoiceLines.companyId, input.companyId),
+      eq((await import("@/db/schema")).salesInvoiceLines.invoiceId, invoice.id),
+    ));
+  return { invoice, lines };
+}
+
+export async function getPurchaseBillDetails(input: { companyId: string; actorUserId: string; billId: string }) {
+  await assertMember(input.companyId, input.actorUserId);
+  const [bill] = await db.select({
+    id: purchaseBills.id, billNumber: purchaseBills.billNumber,
+    vendorId: purchaseBills.vendorId, vendorName: vendors.displayName,
+    issueDate: purchaseBills.issueDate, dueDate: purchaseBills.dueDate,
+    currency: purchaseBills.currency, subtotal: purchaseBills.subtotal,
+    taxTotal: purchaseBills.taxTotal, total: purchaseBills.total,
+    amountPaid: purchaseBills.amountPaid, status: purchaseBills.status,
+    memo: purchaseBills.memo, journalEntryId: purchaseBills.journalEntryId,
+  }).from(purchaseBills).innerJoin(vendors, and(
+    eq(vendors.id, purchaseBills.vendorId), eq(vendors.companyId, purchaseBills.companyId),
+  )).where(and(eq(purchaseBills.companyId, input.companyId), eq(purchaseBills.id, input.billId))).limit(1);
+  if (!bill) throw new Error("Purchase bill not found for this company.");
+  const lines = await db.select({
+    id: (await import("@/db/schema")).purchaseBillLines.id,
+    description: (await import("@/db/schema")).purchaseBillLines.description,
+    quantity: (await import("@/db/schema")).purchaseBillLines.quantity,
+    unitPrice: (await import("@/db/schema")).purchaseBillLines.unitPrice,
+    lineSubtotal: (await import("@/db/schema")).purchaseBillLines.lineSubtotal,
+    taxRate: (await import("@/db/schema")).purchaseBillLines.taxRate,
+    taxAmount: (await import("@/db/schema")).purchaseBillLines.taxAmount,
+    lineTotal: (await import("@/db/schema")).purchaseBillLines.lineTotal,
+    itemName: (await import("@/db/schema")).items.name,
+    taxCodeName: (await import("@/db/schema")).taxCodes.name,
+  }).from((await import("@/db/schema")).purchaseBillLines)
+    .leftJoin((await import("@/db/schema")).items, eq((await import("@/db/schema")).items.id, (await import("@/db/schema")).purchaseBillLines.itemId))
+    .leftJoin((await import("@/db/schema")).taxCodes, eq((await import("@/db/schema")).taxCodes.id, (await import("@/db/schema")).purchaseBillLines.taxCodeId))
+    .where(and(
+      eq((await import("@/db/schema")).purchaseBillLines.companyId, input.companyId),
+      eq((await import("@/db/schema")).purchaseBillLines.billId, bill.id),
+    ));
+  return { bill, lines };
+}
