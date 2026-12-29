@@ -404,6 +404,61 @@ export const vendorPaymentAllocations = pgTable("vendor_payment_allocations", {
   check("vendor_payment_allocations_amount_check", sql`${table.amount} > 0`),
 ]);
 
+export const warehouses = pgTable("warehouses", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 40 }).notNull(),
+  name: varchar("name", { length: 180 }).notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("warehouses_company_code_uq").on(table.companyId, table.code),
+  uniqueIndex("warehouses_id_company_uq").on(table.id, table.companyId),
+]);
+
+export const inventoryBalances = pgTable("inventory_balances", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  itemId: uuid("item_id").notNull(),
+  warehouseId: uuid("warehouse_id").notNull(),
+  quantityOnHand: numeric("quantity_on_hand", { precision: 20, scale: 4 }).notNull().default("0"),
+  averageUnitCost: numeric("average_unit_cost", { precision: 20, scale: 4 }).notNull().default("0"),
+  inventoryValue: numeric("inventory_value", { precision: 20, scale: 4 }).notNull().default("0"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("inventory_balances_company_item_warehouse_uq").on(table.companyId, table.itemId, table.warehouseId),
+  uniqueIndex("inventory_balances_id_company_uq").on(table.id, table.companyId),
+  foreignKey({ columns: [table.itemId, table.companyId], foreignColumns: [items.id, items.companyId], name: "inventory_balances_item_company_fk" }),
+  foreignKey({ columns: [table.warehouseId, table.companyId], foreignColumns: [warehouses.id, warehouses.companyId], name: "inventory_balances_warehouse_company_fk" }),
+  check("inventory_balances_nonnegative_check", sql`${table.quantityOnHand} >= 0 and ${table.averageUnitCost} >= 0 and ${table.inventoryValue} >= 0`),
+]);
+
+export const inventoryMovements = pgTable("inventory_movements", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull(),
+  itemId: uuid("item_id").notNull(),
+  warehouseId: uuid("warehouse_id").notNull(),
+  movementDate: timestamp("movement_date", { withTimezone: true }).notNull(),
+  movementType: varchar("movement_type", { length: 16 }).notNull(),
+  direction: varchar("direction", { length: 3 }).notNull(),
+  quantity: numeric("quantity", { precision: 20, scale: 4 }).notNull(),
+  unitCost: numeric("unit_cost", { precision: 20, scale: 4 }).notNull(),
+  totalCost: numeric("total_cost", { precision: 20, scale: 4 }).notNull(),
+  referenceType: varchar("reference_type", { length: 40 }),
+  referenceId: uuid("reference_id"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("inventory_movements_id_company_uq").on(table.id, table.companyId),
+  foreignKey({ columns: [table.itemId, table.companyId], foreignColumns: [items.id, items.companyId], name: "inventory_movements_item_company_fk" }),
+  foreignKey({ columns: [table.warehouseId, table.companyId], foreignColumns: [warehouses.id, warehouses.companyId], name: "inventory_movements_warehouse_company_fk" }),
+  index("inventory_movements_company_item_date_idx").on(table.companyId, table.itemId, table.movementDate),
+  index("inventory_movements_warehouse_date_idx").on(table.companyId, table.warehouseId, table.movementDate),
+  check("inventory_movements_type_check", sql`${table.movementType} in ('receipt','issue','adjustment')`),
+  check("inventory_movements_direction_check", sql`${table.direction} in ('in','out')`),
+  check("inventory_movements_amounts_check", sql`${table.quantity} > 0 and ${table.unitCost} >= 0 and ${table.totalCost} >= 0`),
+]);
+
 export const auditEvents = pgTable("audit_events", {
   id: uuid("id").defaultRandom().primaryKey(),
   companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
@@ -422,5 +477,5 @@ export const schema = {
   organizations, users, organizationMembers, companies, accounts, accountingPeriods,
   journalEntries, journalLines, customers, vendors, taxCodes, items, salesQuotes,
   salesQuoteLines, salesInvoices, salesInvoiceLines, purchaseBills, purchaseBillLines,
-  customerPayments, customerPaymentAllocations, vendorPayments, vendorPaymentAllocations, auditEvents,
+  customerPayments, customerPaymentAllocations, vendorPayments, vendorPaymentAllocations,\n  warehouses, inventoryBalances, inventoryMovements, auditEvents,
 };
