@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedRequestUser } from "@/lib/auth/request";
 import { createVendorPaymentDraft } from "@/lib/sales/payment-service";
+import { listVendorPayments } from "@/lib/sales/query-service";
 
 const schema = z.object({
   companyId: z.string().uuid(), vendorId: z.string().uuid(),
@@ -22,5 +23,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ payment }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر إنشاء سند الصرف." }, { status: 400 });
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const user = await getAuthenticatedRequestUser(request);
+  if (!user) return NextResponse.json({ error: "غير مصرح." }, { status: 401 });
+  const params = request.nextUrl.searchParams;
+  const companyId = params.get("companyId");
+  const limit = Number(params.get("limit") ?? "50");
+  const offset = Number(params.get("offset") ?? "0");
+  if (!z.string().uuid().safeParse(companyId).success || !Number.isInteger(limit) || !Number.isInteger(offset) || offset < 0) {
+    return NextResponse.json({ error: "معايير قائمة سندات الصرف غير صالحة." }, { status: 400 });
+  }
+  try {
+    return NextResponse.json({ payments: await listVendorPayments({ companyId: companyId!, actorUserId: user.id, limit, offset }) });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر جلب سندات الصرف." }, { status: 400 });
   }
 }
