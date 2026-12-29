@@ -1,18 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
+import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
   accounts, auditEvents, companies, customers, items, organizationMembers, taxCodes, vendors,
 } from "@/db/schema";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function assertMember(tx: Transaction, companyId: string, actorUserId: string) {
-  const [company] = await tx.select({ id: companies.id, organizationId: companies.organizationId })
-    .from(companies).where(eq(companies.id, companyId));
-  if (!company) throw new Error("Company not found.");
-  const [member] = await tx.select({ id: organizationMembers.id }).from(organizationMembers)
-    .where(and(eq(organizationMembers.organizationId, company.organizationId), eq(organizationMembers.userId, actorUserId)));
-  if (!member) throw new Error("Actor is not a member of the owning organization.");
+async function assertMember(tx: Transaction, companyId: string, actorUserId: string, permission: Permission) {
+  await assertCompanyPermission(tx, companyId, actorUserId, permission);
 }
 
 async function validateAccountRoles(tx: Transaction, companyId: string, roles: Array<{ id: string; type: string }>) {
@@ -36,7 +32,7 @@ export async function createCustomer(input: {
   currency: string; email?: string; phone?: string; taxNumber?: string;
 }) {
   return db.transaction(async (tx) => {
-    await assertMember(tx, input.companyId, input.actorUserId);
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
     if (!input.displayName.trim() || !input.code.trim() || !/^[A-Za-z]{3}$/.test(input.currency)) throw new Error("Customer name, code and three-letter currency are required.");
     const [customer] = await tx.insert(customers).values({
       companyId: input.companyId, code: input.code.trim(), displayName: input.displayName.trim(),
