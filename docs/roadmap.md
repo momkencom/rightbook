@@ -11,7 +11,7 @@
 - [x] Transactional journal posting with company and period checks
 - [x] Audit event emitted in the posting transaction
 - [ ] Migration generation and database integration tests
-- [ ] Reversal workflow and account ledger
+- [x] Reversal workflow and account ledger
 
 ## Batch 3 — Sales and purchasing
 - [x] Company-scoped customers, vendors, items and tax codes
