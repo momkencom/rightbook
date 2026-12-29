@@ -27,7 +27,7 @@ export function applyInventoryMovement(
   current: InventoryBalance,
   movement: { direction: "in"; quantity: string; unitCost: string } | { direction: "out"; quantity: string },
 ) {
-  const onHand = units(current.quantityOnHand);
+  if (movement.quantity.trim().startsWith("-")) throw new Error("Movement quantity must be positive.");\n  const onHand = units(current.quantityOnHand);
   const averageCost = units(current.averageUnitCost);
   const inventoryValue = units(current.inventoryValue);
   const quantity = units(movement.quantity);
