@@ -10,7 +10,7 @@ import { buildPurchaseBillJournalLines, buildSalesInvoiceJournalLines } from "./
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 function amount(value: string): bigint {
-  if (!/^(0|[1-9]\\d*)(\\.\\d{1,4})?$/.test(value)) throw new Error("Invalid posting amount.");
+  if (!/^(0|[1-9]\d*)(\.\d{1,4})?$/.test(value)) throw new Error("Invalid posting amount.");
   const [whole, fraction = ""] = value.split(".");
   return BigInt(whole) * 10_000n + BigInt(fraction.padEnd(4, "0"));
 }
@@ -33,6 +33,12 @@ async function assertOpenPeriod(tx: Transaction, companyId: string, entryDate: D
       lte(accountingPeriods.startsAt, entryDate), gte(accountingPeriods.endsAt, entryDate),
     )).limit(1);
   if (!period) throw new Error("The document date is outside an open accounting period.");
+}
+
+function requireAccountType(expected: Map<string, string>, accountId: string, type: string) {
+  const existing = expected.get(accountId);
+  if (existing && existing !== type) throw new Error("A ledger account cannot serve multiple posting roles with different account types.");
+  expected.set(accountId, type);
 }
 
 function requireAccountType(expected: Map<string, string>, accountId: string, type: string) {
@@ -90,10 +96,11 @@ export async function postSalesInvoice(input: {
     const journalLinesInput = buildSalesInvoiceJournalLines({
       total: invoice.total, lines: mapped, receivableAccountId: input.receivableAccountId,
     });
-    const expected = new Map<string, string>([[input.receivableAccountId, "asset"]]);
+    const expected = new Map<string, string>();
+    requireAccountType(expected, input.receivableAccountId, "asset");
     for (const line of mapped) {
-      expected.set(line.incomeAccountId, "income");
-      if (amount(line.taxAmount) > 0n && line.taxAccountId) expected.set(line.taxAccountId, "liability");
+      requireAccountType(expected, line.incomeAccountId, "income");
+      if (amount(line.taxAmount) > 0n && line.taxAccountId) requireAccountType(expected, line.taxAccountId, "liability");
     }
     await assertAccountTypes(tx, input.companyId, expected);
     const [entry] = await tx.insert(journalEntries).values({
@@ -154,10 +161,11 @@ export async function postPurchaseBill(input: {
     const journalLinesInput = buildPurchaseBillJournalLines({
       total: bill.total, lines: mapped, payableAccountId: input.payableAccountId,
     });
-    const expected = new Map<string, string>([[input.payableAccountId, "liability"]]);
+    const expected = new Map<string, string>();
+    requireAccountType(expected, input.payableAccountId, "liability");
     for (const line of mapped) {
-      expected.set(line.expenseAccountId, "expense");
-      if (amount(line.taxAmount) > 0n && line.taxAccountId) expected.set(line.taxAccountId, "asset");
+      requireAccountType(expected, line.expenseAccountId, "expense");
+      if (amount(line.taxAmount) > 0n && line.taxAccountId) requireAccountType(expected, line.taxAccountId, "asset");
     }
     await assertAccountTypes(tx, input.companyId, expected);
     const [entry] = await tx.insert(journalEntries).values({
