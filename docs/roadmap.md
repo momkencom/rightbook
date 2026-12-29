@@ -14,9 +14,13 @@
 - [ ] Reversal workflow and account ledger
 
 ## Batch 3 — Sales and purchasing
-- [ ] Customers, vendors, items and tax codes
-- [ ] Quotes, invoices, bills, receipts and payments
-- [ ] Receivable/payable aging
+- [x] Company-scoped customers, vendors, items and tax codes
+- [x] Sales quotes, customer invoices and vendor bills with line snapshots
+- [x] Customer/vendor payment records and invoice/bill allocations
+- [x] Exact fixed-point line totals, tax calculation and document validation
+- [x] Transactional draft creation with organization membership checks and audit events
+- [ ] Posting documents to receivables, payables, revenue, expense and tax ledger accounts
+- [ ] Payment posting, allocation limits and receivable/payable aging
 
 ## Batch 4 — Banking and inventory
 - [ ] Bank accounts, imports and reconciliation

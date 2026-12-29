@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateDocumentTotals, validateDocumentDraft, type DocumentLineInput } from "./documents";
+import { calculateDocumentLines, calculateDocumentTotals, validateDocumentDraft, type DocumentLineInput } from "./documents";
 
 const balancedLines: DocumentLineInput[] = [
   { description: "Consulting", quantity: "2", unitPrice: "125.5000", taxRate: "15" },
@@ -15,7 +15,7 @@ test("calculates subtotal, line tax and total with fixed-point arithmetic", () =
   });
 });
 
-test("rounds tax to four decimal places using half-up rounding", () => {
+test("returns line-level amounts for document snapshots", () => {\n  assert.deepEqual(calculateDocumentLines([\n    { description: "Service", quantity: "2", unitPrice: "50", taxRate: "5" },\n  ]), {\n    lines: [{ lineSubtotal: "100.0000", taxAmount: "5.0000", lineTotal: "105.0000" }],\n    totals: { subtotal: "100.0000", taxTotal: "5.0000", total: "105.0000" },\n  });\n});\n\ntest("rounds tax to four decimal places using half-up rounding", () => {
   assert.deepEqual(calculateDocumentTotals([
     { description: "Fractional", quantity: "1", unitPrice: "0.0003", taxRate: "15" },
   ]), { subtotal: "0.0003", taxTotal: "0.0000", total: "0.0003" });
