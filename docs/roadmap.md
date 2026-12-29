@@ -42,7 +42,8 @@
 - [x] Authenticated API routes for master data, sales/purchasing, reports, banking and inventory foundations
 - [x] Company-scoped, paginated audit-log API
 - [x] Arabic web screens for customers, vendors, catalog/tax codes, sales/purchase drafts, inventory, banking, core financial reports and basic receipt/payment posting
-- [ ] Role/permission matrix, audit-log UI, multi-document allocation UI, edit/archive and full document detail screens
+- [x] Organization role-based permission policy and service-layer enforcement for domain operations
+- [ ] Member invitations and role administration UI, audit-log UI, multi-document allocation UI, edit/archive and full document detail screens
 - [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
