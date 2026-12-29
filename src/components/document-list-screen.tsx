@@ -20,6 +20,9 @@ const config = {
   bills: { title: "فواتير المشتريات", endpoint: "/api/purchasing/bills", key: "bills" },
 } as const;
 
+const initialIssueDate = new Date().toISOString().slice(0, 10);
+const initialDueDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+
 const statusLabels: Record<string, string> = {
   draft: "مسودة", issued: "صادرة", recorded: "مسجلة", partially_paid: "مدفوعة جزئياً", paid: "مدفوعة",
 };
@@ -38,8 +41,8 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
   const [itemId, setItemId] = useState("");
   const [taxCodeId, setTaxCodeId] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
-  const [issueDate, setIssueDate] = useState(new Date().toISOString().slice(0, 10));
-  const [dueDate, setDueDate] = useState(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
+  const [issueDate, setIssueDate] = useState(initialIssueDate);
+  const [dueDate, setDueDate] = useState(initialDueDate);
   const [quantity, setQuantity] = useState("1.0000");
   const [unitPrice, setUnitPrice] = useState("0.0000");
   const [saving, setSaving] = useState(false);
