@@ -1,10 +1,16 @@
-import { AccountingValidationError } from "@/lib/accounting/balance";
+import { AccountingValidationError } from "../accounting/balance";
 
 export type DocumentLineInput = {
   description: string;
   quantity: string;
   unitPrice: string;
   taxRate: string;
+};
+
+export type CalculatedDocumentLine = {
+  lineSubtotal: string;
+  taxAmount: string;
+  lineTotal: string;
 };
 
 export type DocumentTotals = {
@@ -25,7 +31,7 @@ const RATE_DIVISOR = 1_000_000n;
 
 function parseAmount(value: string): bigint {
   if (!/^(0|[1-9]\d{0,15})(\.\d{1,4})?$/.test(value)) {
-    throw new AccountingValidationError(`Invalid monetary amount: ${value}`);
+    throw new AccountingValidationError("Invalid monetary amount: " + value);
   }
   const [whole, fraction = ""] = value.split(".");
   return BigInt(whole) * SCALE + BigInt(fraction.padEnd(4, "0"));
@@ -40,16 +46,18 @@ function multiplyScaled(left: bigint, right: bigint): bigint {
 }
 
 function formatAmount(value: bigint): string {
-  return `${value / SCALE}.${(value % SCALE).toString().padStart(4, "0")}`;
+  return String(value / SCALE) + "." + (value % SCALE).toString().padStart(4, "0");
 }
 
-export function calculateDocumentTotals(lines: DocumentLineInput[]): DocumentTotals {
+export function calculateDocumentLines(lines: DocumentLineInput[]): {
+  lines: CalculatedDocumentLine[];
+  totals: DocumentTotals;
+} {
   if (lines.length === 0) throw new AccountingValidationError("A document requires at least one line.");
 
   let subtotal = 0n;
   let taxTotal = 0n;
-
-  for (const line of lines) {
+  const calculated = lines.map((line) => {
     const quantity = parseAmount(line.quantity);
     const unitPrice = parseAmount(line.unitPrice);
     const taxRate = parseAmount(line.taxRate);
@@ -58,16 +66,29 @@ export function calculateDocumentTotals(lines: DocumentLineInput[]): DocumentTot
     if (taxRate > 10_000_000n) throw new AccountingValidationError("Tax rate cannot exceed 1000 percent.");
 
     const lineSubtotal = multiplyScaled(quantity, unitPrice);
-    const lineTax = roundDivide(lineSubtotal * taxRate, RATE_DIVISOR);
+    const taxAmount = roundDivide(lineSubtotal * taxRate, RATE_DIVISOR);
     subtotal += lineSubtotal;
-    taxTotal += lineTax;
-  }
+    taxTotal += taxAmount;
+
+    return {
+      lineSubtotal: formatAmount(lineSubtotal),
+      taxAmount: formatAmount(taxAmount),
+      lineTotal: formatAmount(lineSubtotal + taxAmount),
+    };
+  });
 
   return {
-    subtotal: formatAmount(subtotal),
-    taxTotal: formatAmount(taxTotal),
-    total: formatAmount(subtotal + taxTotal),
+    lines: calculated,
+    totals: {
+      subtotal: formatAmount(subtotal),
+      taxTotal: formatAmount(taxTotal),
+      total: formatAmount(subtotal + taxTotal),
+    },
   };
+}
+
+export function calculateDocumentTotals(lines: DocumentLineInput[]): DocumentTotals {
+  return calculateDocumentLines(lines).totals;
 }
 
 export function validateDocumentDraft(input: DocumentDraftInput): DocumentTotals {

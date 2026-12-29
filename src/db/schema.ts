@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean, check, foreignKey, index, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 
 export const organizations = pgTable("organizations", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -147,7 +147,7 @@ export const taxCodes = pgTable("tax_codes", {
   appliesTo: varchar("applies_to", { length: 12 }).notNull().default("both"),
   liabilityAccountId: uuid("liability_account_id"),
   recoverableAccountId: uuid("recoverable_account_id"),
-  active: varchar("active", { length: 5 }).notNull().default("true"),
+  active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
   uniqueIndex("tax_codes_company_code_uq").on(table.companyId, table.code),
@@ -156,7 +156,6 @@ export const taxCodes = pgTable("tax_codes", {
   foreignKey({ columns: [table.recoverableAccountId, table.companyId], foreignColumns: [accounts.id, accounts.companyId], name: "tax_codes_recoverable_account_company_fk" }),
   check("tax_codes_rate_check", sql`${table.rate} >= 0 and ${table.rate} <= 1000`),
   check("tax_codes_applies_to_check", sql`${table.appliesTo} in ('sales','purchase','both')`),
-  check("tax_codes_active_check", sql`${table.active} in ('true','false')`),
 ]);
 
 export const items = pgTable("items", {
@@ -171,7 +170,7 @@ export const items = pgTable("items", {
   purchasePrice: numeric("purchase_price", { precision: 20, scale: 4 }).notNull().default("0"),
   incomeAccountId: uuid("income_account_id"),
   expenseAccountId: uuid("expense_account_id"),
-  active: varchar("active", { length: 5 }).notNull().default("true"),
+  active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
@@ -182,7 +181,6 @@ export const items = pgTable("items", {
   foreignKey({ columns: [table.expenseAccountId, table.companyId], foreignColumns: [accounts.id, accounts.companyId], name: "items_expense_account_company_fk" }),
   check("items_kind_check", sql`${table.kind} in ('product','service')`),
   check("items_prices_nonnegative_check", sql`${table.salesPrice} >= 0 and ${table.purchasePrice} >= 0`),
-  check("items_active_check", sql`${table.active} in ('true','false')`),
 ]);
 
 export const salesQuotes = pgTable("sales_quotes", {
