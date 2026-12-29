@@ -6,6 +6,7 @@ import {
   purchaseBills, salesInvoiceLines, salesInvoices, taxCodes, vendors,
 } from "@/db/schema";
 import { calculateDocumentLines, validateDocumentDraft, type DocumentLineInput } from "./documents";
+import { isEditableDraftStatus } from "./document-state";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -165,8 +166,6 @@ export async function createPurchaseBillDraft(input: DraftDocumentInput & { vend
   });
 }
 
-
-import { isEditableDraftStatus } from "./document-state";
 
 export async function updateSalesInvoiceDraft(input: DraftDocumentInput & { invoiceId: string; customerId: string }) {
   return db.transaction(async (tx) => {
