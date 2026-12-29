@@ -6,7 +6,13 @@ import { FileBarChart, RefreshCw } from "lucide-react";
 type Company = { id: string; name: string; baseCurrency: string };
 type ReportType = "trial-balance" | "profit-and-loss" | "balance-sheet";
 type AccountRow = { accountId: string; code: string; name: string; type: string; debitBalance?: string; creditBalance?: string; amount?: string };
-type Report = Record<string, unknown>;
+type Report = {
+  accounts?: AccountRow[]; income?: AccountRow[]; expenses?: AccountRow[];
+  assets?: AccountRow[]; liabilities?: AccountRow[]; equity?: AccountRow[];
+  totalDebits?: string; totalCredits?: string; difference?: string; isBalanced?: boolean;
+  totalIncome?: string; totalExpenses?: string; netIncome?: string;
+  totalAssets?: string; totalLiabilitiesAndEquity?: string; currentEarnings?: string;
+};
 
 const today = new Date().toISOString().slice(0, 10);
 
