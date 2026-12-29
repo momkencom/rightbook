@@ -23,30 +23,41 @@ function dateValue(value: Date | string): number {
   return date.getTime();
 }
 
-export function buildAccountLedger(normalBalance: "debit" | "credit", movements: AccountLedgerMovement[]) {
+export function buildAccountLedger(
+  normalBalance: "debit" | "credit",
+  movements: AccountLedgerMovement[],
+  startDate?: Date | string,
+) {
   const sorted = movements.map((movement) => ({ movement, timestamp: dateValue(movement.entryDate) }))
     .sort((a, b) => a.timestamp - b.timestamp || a.movement.entryNumber.localeCompare(b.movement.entryNumber));
+  const startTimestamp = startDate === undefined ? Number.NEGATIVE_INFINITY : dateValue(startDate);
   let running = 0n;
+  let openingBalance = 0n;
   let debitTotal = 0n;
   let creditTotal = 0n;
-  const rows = sorted.map(({ movement, timestamp }) => {
+  const rows = sorted.flatMap(({ movement, timestamp }) => {
     const debit = units(movement.debit);
     const credit = units(movement.credit);
     if ((debit === 0n) === (credit === 0n)) throw new Error("Each ledger movement must have exactly one positive debit or credit.");
+    running += normalBalance === "debit" ? debit - credit : credit - debit;
+    if (timestamp < startTimestamp) {
+      openingBalance = running;
+      return [];
+    }
     debitTotal += debit;
     creditTotal += credit;
-    running += normalBalance === "debit" ? debit - credit : credit - debit;
-    return {
+    return [{
       entryDate: new Date(timestamp).toISOString(),
       entryNumber: movement.entryNumber,
       description: movement.description,
       debit: format(debit),
       credit: format(credit),
       runningBalance: format(running),
-    };
+    }];
   });
   return {
     rows,
+    openingBalance: format(openingBalance),
     debitTotal: format(debitTotal),
     creditTotal: format(creditTotal),
     endingBalance: format(running),
