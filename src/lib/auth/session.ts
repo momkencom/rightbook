@@ -3,7 +3,6 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
 import { authLoginAttempts, sessions, users } from "@/db/schema";
-import { hashPassword, verifyPassword } from "./password";
 
 export async function checkLoginThrottle(email: string): Promise<{ blocked: boolean; retryAfterSeconds: number }> {
   const identifierHash = loginIdentifier(email);
