@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { companies, organizationMembers, organizations } from "@/db/schema";
 import { getAuthenticatedRequestUser } from "@/lib/auth/request";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const user = await getAuthenticatedRequestUser(request);
   if (!user) return NextResponse.json({ error: "غير مصرح." }, { status: 401 });
   const rows = await db.select({
