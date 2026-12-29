@@ -39,7 +39,9 @@ All routes below require the RightBook session cookie except login and health ch
 
 ## Banking
 - POST /api/banking/accounts
-- GET /api/banking/accounts?companyId=...\n- GET /api/banking/accounts/{bankAccountId}/transactions?companyId=...&limit=100&offset=0\n- POST /api/banking/accounts/{bankAccountId}/transactions/import
+- GET /api/banking/accounts?companyId=...
+- GET /api/banking/accounts/{bankAccountId}/transactions?companyId=...&limit=100&offset=0
+- POST /api/banking/accounts/{bankAccountId}/transactions/import
 - POST /api/banking/transactions/{bankTransactionId}/match
 - POST /api/banking/accounts/{bankAccountId}/reconcile
 
