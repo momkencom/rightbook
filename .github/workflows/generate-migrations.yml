@@ -1,6 +1,11 @@
 name: Generate Drizzle migrations
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/db/schema.ts"
+      - "drizzle.config.ts"
   push:
     branches: [feature/foundation]
     paths:
