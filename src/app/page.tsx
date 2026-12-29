@@ -1,8 +1,8 @@
 import {
   ArrowDownLeft, ArrowLeft, ArrowUpLeft, ArrowUpRight, Bell, BookOpen,
   Building2, CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp,
-  CreditCard, FileText, Home, Landmark, LayoutGrid, Package, Plus,
-  Search, Settings2, ShoppingCart, Sparkles, Users, Wallet,
+  FileText, Home, Landmark, Package, Plus, Search, Settings2, ShoppingCart,
+  Sparkles, Users, Wallet,
 } from "lucide-react";
 
 const navigation = [
@@ -49,7 +49,6 @@ export default function DashboardPage() {
           <button className="w-full rounded-lg bg-white px-3 py-2 text-[11px] font-bold text-[#087f5b]">اكتشف المساعد <ArrowLeft className="mr-1 inline" size={13}/></button>
         </div>
       </aside>
-
       <main className="min-w-0 px-5 py-6 md:px-8 lg:px-10">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div><div className="mb-1 text-xs text-[#89958f]">الثلاثاء، ٢٩ ديسمبر ٢٠٢٦</div><h1 className="text-[23px] font-bold tracking-tight">صباح الخير 👋</h1><p className="mt-1 text-xs text-[#7b8982]">إليك ملخص أداء أعمالك اليوم.</p></div>
@@ -59,12 +58,10 @@ export default function DashboardPage() {
             <button className="flex items-center gap-2 rounded-xl border border-[#e7ece9] bg-white px-3 py-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e4f3eb] text-xs font-bold text-[#087f5b]">م</span><span className="hidden text-right sm:block"><b className="block text-xs">شركة ممكن</b><small className="text-[10px] text-[#89958f]">الحساب الرئيسي</small></span><ChevronDown size={14} className="text-[#89958f]"/></button>
           </div>
         </header>
-
         <section className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-sm font-bold">نظرة عامة على الأداء</h2><p className="mt-1 text-[11px] text-[#89958f]">بيانات توضيحية للمعاينة — ليست بيانات مالية فعلية.</p></div>
           <div className="flex gap-2"><button className="flex items-center gap-2 rounded-lg border border-[#e7ece9] bg-white px-3 py-2 text-[11px] text-[#65756d]"><CalendarDays size={14}/> آخر ٣٠ يوماً <ChevronDown size={13}/></button><button className="flex items-center gap-2 rounded-lg bg-[#087f5b] px-3 py-2 text-[11px] font-bold text-white"><Plus size={15}/> إنشاء جديد</button></div>
         </section>
-
         <section className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "إجمالي الدخل", value: "48,250.00", unit: "ر.س", change: "+12.8%", icon: ArrowDownLeft, color: "#087f5b", bg: "#e8f5ee", up: true },
@@ -73,12 +70,10 @@ export default function DashboardPage() {
             { label: "المبالغ المستحقة", value: "7,850.00", unit: "ر.س", change: "5 فواتير", icon: Wallet, color: "#9a70bd", bg: "#f5effa", up: null },
           ].map((item) => <article key={item.label} className="panel p-4"><div className="mb-4 flex items-center justify-between"><span className="text-[11px] text-[#78877f]">{item.label}</span><span className="rounded-lg p-2" style={{background:item.bg,color:item.color}}><item.icon size={17}/></span></div><div className="metric-value text-[25px] font-bold">{item.value}<span className="mr-1 text-[11px] font-normal text-[#89958f]">{item.unit}</span></div><div className="mt-3 flex items-center gap-1 text-[10px]">{item.up !== null && <span className={item.up ? "text-[#087f5b]" : "text-[#d17a36]"}><ArrowUpRight className="inline" size={12}/>{item.change}</span>}{item.up === null && <span className="text-[#9a70bd]">{item.change}</span>}<span className="text-[#9aa59f]">مقارنة بالفترة السابقة</span></div></article>)}
         </section>
-
         <section className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-[1.55fr_1fr]">
           <article className="panel p-5"><div className="mb-5 flex items-center justify-between"><div><SectionTitle>التدفق النقدي</SectionTitle><p className="mt-1 text-[10px] text-[#89958f]">الدخل مقابل المصروفات خلال الفترة</p></div><button className="text-[11px] text-[#087f5b]">عرض التقرير <ArrowLeft className="mr-1 inline" size={12}/></button></div><div className="mb-4 flex gap-5"><div><div className="mb-1 text-[10px] text-[#89958f]">الدخل</div><b className="text-sm">48,250 ر.س</b><span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#087f5b]"/></div><div><div className="mb-1 text-[10px] text-[#89958f]">المصروفات</div><b className="text-sm">18,640 ر.س</b><span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#efb16e]"/></div></div><div className="flex h-[170px] items-end justify-between gap-2 border-b border-[#edf0ee] px-1">{[{m:"يوليو",a:48,b:24},{m:"أغسطس",a:65,b:31},{m:"سبتمبر",a:55,b:27},{m:"أكتوبر",a:76,b:39},{m:"نوفمبر",a:68,b:32},{m:"ديسمبر",a:91,b:43}].map((v)=><div key={v.m} className="flex h-full flex-1 items-end justify-center gap-1"><div className="w-[30%] rounded-t-md bg-[#efb16e]" style={{height:`${v.b}%`}}/><div className="w-[30%] rounded-t-md bg-[#087f5b]" style={{height:`${v.a}%`}}/></div>)}</div><div className="mt-2 flex justify-between text-[9px] text-[#9aa59f]">{["يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"].map(m=><span key={m}>{m}</span>)}</div></article>
           <article className="panel p-5"><div className="mb-5 flex items-center justify-between"><SectionTitle>ملخص الفواتير</SectionTitle><button className="text-[11px] text-[#087f5b]">كل الفواتير</button></div><div className="mb-5 flex items-center gap-5"><div className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-full" style={{background:"conic-gradient(#087f5b 0 61%, #e7b16f 61% 83%, #dce5e0 83% 100%)"}}><div className="flex h-[82px] w-[82px] flex-col items-center justify-center rounded-full bg-white"><b className="text-xl">٢٤</b><small className="text-[9px] text-[#89958f]">فاتورة</small></div></div><div className="flex-1 space-y-3">{[{label:"مدفوعة",n:"١٥",c:"#087f5b"},{label:"قيد الانتظار",n:"٥",c:"#e7b16f"},{label:"متأخرة",n:"٤",c:"#c9d5ce"}].map(x=><div key={x.label} className="flex items-center justify-between text-[11px]"><span className="flex items-center gap-2 text-[#77857e]"><i className="h-2 w-2 rounded-full" style={{background:x.c}}/>{x.label}</span><b>{x.n}</b></div>)}</div></div><button className="w-full rounded-lg border border-[#e7ece9] py-2.5 text-[11px] font-bold text-[#087f5b]">إنشاء فاتورة جديدة <Plus className="mr-1 inline" size={13}/></button></article>
         </section>
-
         <section className="panel overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 p-5"><div><SectionTitle>أحدث المعاملات</SectionTitle><p className="mt-1 text-[10px] text-[#89958f]">آخر الحركات المالية المسجلة</p></div><button className="text-[11px] font-bold text-[#087f5b]">عرض الكل <ArrowLeft className="mr-1 inline" size={12}/></button></div><div className="overflow-x-auto"><table className="w-full min-w-[570px] text-right"><thead className="bg-[#f8faf9] text-[10px] text-[#89958f]"><tr><th className="px-5 py-3 font-medium">الاسم / الوصف</th><th className="px-4 py-3 font-medium">التاريخ</th><th className="px-4 py-3 font-medium">المبلغ</th><th className="px-5 py-3 font-medium">الحالة</th></tr></thead><tbody>{transactions.map((t)=><tr key={t.detail} className="border-t border-[#f0f3f1]"><td className="px-5 py-3"><div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef5f1] text-xs font-bold text-[#087f5b]">{t.initials}</span><span><b className="block text-[11px]">{t.name}</b><small className="text-[9px] text-[#9aa59f]">{t.detail}</small></span></div></td><td className="px-4 py-3 text-[10px] text-[#89958f]">{t.date}</td><td className={`px-4 py-3 text-[11px] font-bold ${t.positive ? "text-[#087f5b]" : "text-[#d17a36]"}`}>{t.amount}</td><td className="px-5 py-3"><span className="rounded-full bg-[#eaf6f0] px-2.5 py-1 text-[9px] text-[#087f5b]">{t.positive ? "مكتملة" : "مسجلة"}</span></td></tr>)}</tbody></table></div></section>
         <footer className="py-6 text-center text-[10px] text-[#a0aaa5]">RightBook © 2026 · منصة الإدارة المالية الذكية</footer>
       </main>
