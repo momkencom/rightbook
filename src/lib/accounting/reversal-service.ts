@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { assertCompanyPermission } from "@/lib/auth/permissions";
-import { accounts, accountingPeriods, auditEvents, companies, customerPayments, journalEntries, journalLines, organizationMembers, purchaseBills, salesInvoices, vendorPayments } from "@/db/schema";
+import { accounts, accountingPeriods, auditEvents, customerPayments, journalEntries, journalLines, purchaseBills, salesInvoices, vendorPayments } from "@/db/schema";
 import { buildReversalJournalLines } from "./reversal";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
