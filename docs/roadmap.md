@@ -40,7 +40,6 @@
 - [ ] English LTR experience and localization
 - [ ] Payroll/projects integrations where legally supported
 - [ ] Authenticated domain APIs, role/permission matrix and audit-log UI
-- [ ] English LTR experience and localization
 - [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
