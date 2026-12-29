@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
-  accounts, auditEvents, companies, customers, items, organizationMembers, taxCodes, vendors,
+  accounts, auditEvents, customers, items, taxCodes, vendors,
 } from "@/db/schema";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
