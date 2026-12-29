@@ -66,6 +66,6 @@ All routes below require the RightBook session cookie except login and health ch
 - Customer/vendor/item/tax-code update and archive endpoints.
 - Bank account and bank transaction listing endpoints; CSV/OFX/QIF parsers and feeds.
 - Purchase orders, transfers, stock counts, inventory-to-ledger posting and COGS automation.
-- Role/permission enforcement beyond organization membership.
+- Invitation lifecycle, password reset and MFA; service-layer role/permission checks are implemented for the current API surface.
 - Pagination, idempotency keys for write APIs, structured error codes, OpenAPI generation and API integration tests.
-- Full operational web screens and live dashboard data binding.
+- Remaining full CRUD/detail screens, customer/vendor statements and live dashboard data binding.
