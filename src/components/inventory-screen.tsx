@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { RefreshCw, Warehouse } from "lucide-react";
 
 type Company = { id: string; name: string; baseCurrency: string };
@@ -50,11 +51,9 @@ export function InventoryScreen() {
       setItems((master.data?.items ?? []).filter((item: Item)=>item.kind==="product"));
       setWarehouses(warehouseResult.warehouses ?? []);
       setBalances(balanceResult.balances ?? []);
-      if (warehouseResult.warehouses?.length) setSelectedWarehouse(warehouseResult.warehouses[0].id);
-      if (master.data?.items?.length) {
-        const first = master.data.items.find((item: Item)=>item.kind==="product");
-        if (first) setItemId(first.id);
-      }
+      setSelectedWarehouse(warehouseResult.warehouses?.[0]?.id ?? "");
+      const first = master.data?.items?.find((item: Item)=>item.kind==="product");
+      setItemId(first?.id ?? "");
     }).catch((cause: unknown)=>{if(active)setError(cause instanceof Error?cause.message:"تعذر تحميل بيانات المخزون.");})
       .finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
@@ -77,7 +76,7 @@ export function InventoryScreen() {
     }
   }
 
-  async function createWarehouse(event: React.FormEvent<HTMLFormElement>) {
+  async function createWarehouse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!companyId) return;
     setSaving(true);
@@ -96,7 +95,7 @@ export function InventoryScreen() {
     } finally { setSaving(false); }
   }
 
-  async function recordMovement(event: React.FormEvent<HTMLFormElement>) {
+  async function recordMovement(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!companyId || !selectedWarehouse || !itemId) return;
     setSaving(true);
