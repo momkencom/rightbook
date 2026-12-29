@@ -12,8 +12,9 @@
 - [x] Transactional journal posting with company and period checks
 - [x] Audit event emitted in the posting transaction
 - [x] Initial Drizzle PostgreSQL migration generated and committed with automatic schema-change regeneration
-- [ ] PostgreSQL migration-application and integration-test verification in CI
+- [x] PostgreSQL 16 migration-application and integration-test verification in CI, including tenant-safe composite foreign keys
 - [x] Reversal workflow and account ledger
+- [x] Organization role-based authorization, owner/admin member management and privilege-escalation safeguards
 
 ## Batch 3 — Sales and purchasing
 - [x] Company-scoped customers, vendors, items and tax codes
