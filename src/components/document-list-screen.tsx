@@ -10,8 +10,8 @@ type DocumentRow = {
 };
 
 const config = {
-  invoices: { title: "فواتير المبيعات", endpoint: "/api/sales/invoices", key: "invoices", number: "invoiceNumber", party: "customerName" },
-  bills: { title: "فواتير المشتريات", endpoint: "/api/purchasing/bills", key: "bills", number: "billNumber", party: "vendorName" },
+  invoices: { title: "فواتير المبيعات", endpoint: "/api/sales/invoices", key: "invoices" },
+  bills: { title: "فواتير المشتريات", endpoint: "/api/purchasing/bills", key: "bills" },
 } as const;
 
 const statusLabels: Record<string, string> = {
@@ -56,7 +56,23 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
     }
   }
 
-  useEffect(()=>{void load();},[companyId,kind]);
+  useEffect(() => {
+    if (!companyId) return;
+    let active = true;
+    fetch(view.endpoint + "?companyId=" + encodeURIComponent(companyId) + "&limit=100")
+      .then((response) => response.json().then((result) => ({ response, result })))
+      .then(({ response, result }) => {
+        if (!active) return;
+        if (!response.ok) throw new Error(result.error ?? "تعذر تحميل المستندات.");
+        setRows((result[view.key]?.rows ?? []) as DocumentRow[]);
+        setError("");
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "تعذر تحميل المستندات.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [companyId, kind, view.endpoint, view.key]);
 
   const filtered = rows.filter((row)=>{
     const number = kind === "invoices" ? row.invoiceNumber : row.billNumber;
@@ -69,7 +85,7 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
       <div className="mx-auto max-w-6xl">
         <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div><p className="mb-1 text-xs text-[#89958f]">المبيعات والمشتريات</p><h1 className="text-2xl font-bold">{view.title}</h1><p className="mt-2 text-sm text-[#7b8982]">متابعة المستندات وحالات السداد للشركة المحددة.</p></div>
-          <label className="flex items-center gap-2 text-xs text-[#65756d]">الشركة<select value={companyId} onChange={(event)=>setCompanyId(event.target.value)} className="h-10 min-w-44 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm outline-none focus:border-[#087f5b]">{companies.map((company)=><option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
+          <label className="flex items-center gap-2 text-xs text-[#65756d]">الشركة<select value={companyId} onChange={(event)=>{setLoading(true);setCompanyId(event.target.value);}} className="h-10 min-w-44 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm outline-none focus:border-[#087f5b]">{companies.map((company)=><option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
         </header>
         <section className="overflow-hidden rounded-2xl border border-[#e5ece7] bg-white">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1ee] p-5">
