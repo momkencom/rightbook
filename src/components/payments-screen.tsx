@@ -17,6 +17,13 @@ function units(value: string) {
 function money(value: bigint) {
   return (value / 10_000n).toString() + "." + (value % 10_000n).toString().padStart(4, "0");
 }
+function safeUnits(value: string): bigint | null {
+  if (!/^(0|[1-9]\\d*)(\\.\\d{1,4})?$/.test(value)) return null;
+  return units(value);
+}
+function sumAllocations(values: Record<string, string>): bigint {
+  return Object.values(values).reduce((total, value) => total + (safeUnits(value) ?? 0n), 0n);
+}
 
 export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
   const isReceipt = kind === "receipts";
@@ -82,15 +89,16 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
   }
 
   const availableDocuments=documents.filter((doc)=>isReceipt?doc.customerId===partyId:doc.vendorId===partyId);
-  const selectedDocuments=availableDocuments.filter((doc)=>allocationAmounts[doc.id] && units(allocationAmounts[doc.id])>0n);
-  const allocationTotal=selectedDocuments.reduce((total,doc)=>total+units(allocationAmounts[doc.id]),0n);
+  const selectedDocuments=availableDocuments.filter((doc)=>Object.hasOwn(allocationAmounts,doc.id));
+  const allocationTotal=selectedDocuments.reduce((total,doc)=>total+(safeUnits(allocationAmounts[doc.id])??0n),0n);
+  const invalidAllocation=selectedDocuments.some((doc)=>{const value=safeUnits(allocationAmounts[doc.id]);return value===null||value<=0n||value>units(doc.total)-units(doc.amountPaid);});
   const currency=selectedDocuments[0]?.currency ?? availableDocuments[0]?.currency ?? parties.find((party)=>party.id===partyId)?.currency ?? "USD";
   const cashAccount=accounts.find((account)=>account.code==="1000"&&account.type==="asset");
   const controlAccount=accounts.find((account)=>account.code===(isReceipt?"1100":"2000")&&account.type===(isReceipt?"asset":"liability"));
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(!companyId||!partyId||selectedDocuments.length===0||!cashAccount||!controlAccount)return;
+    if(!companyId||!partyId||selectedDocuments.length===0||invalidAllocation||!cashAccount||!controlAccount)return;
     setSaving(true);setError("");
     try{
       const draftPayload={
@@ -125,9 +133,9 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
             <p className="mb-2">{isReceipt?"الفواتير المفتوحة للعميل":"فواتير المورد المفتوحة"} — اختر مستنداً واحداً أو أكثر وحدد مبلغ التخصيص لكل مستند.</p>
             <div className="grid gap-2 md:grid-cols-2">
               {availableDocuments.map((doc)=>{const outstanding=units(doc.total)-units(doc.amountPaid);const selected=Boolean(allocationAmounts[doc.id]);return <div key={doc.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#e5ece7] p-3">
-                <input type="checkbox" checked={selected} aria-label={"تخصيص "+(doc.invoiceNumber??doc.billNumber)} onChange={(event)=>{const next={...allocationAmounts};if(event.target.checked)next[doc.id]=money(outstanding);else delete next[doc.id];setAllocationAmounts(next);setAmount(money(Object.values(next).reduce((sum,value)=>sum+units(value),0n)));}}/>
+                <input type="checkbox" checked={selected} aria-label={"تخصيص "+(doc.invoiceNumber??doc.billNumber)} onChange={(event)=>{const next={...allocationAmounts};if(event.target.checked)next[doc.id]=money(outstanding);else delete next[doc.id];setAllocationAmounts(next);setAmount(money(sumAllocations(next)));}}/>
                 <span className="min-w-28 flex-1">{doc.invoiceNumber??doc.billNumber}<small className="block mt-1 font-normal text-[#89958f]">المتبقي {money(outstanding)} {doc.currency}</small></span>
-                {selected&&<input aria-label="مبلغ التخصيص" inputMode="decimal" value={allocationAmounts[doc.id]} onChange={(event)=>{const next={...allocationAmounts,[doc.id]:event.target.value};setAllocationAmounts(next);try{setAmount(money(Object.values(next).reduce((sum,value)=>sum+units(value),0n)));}catch{setAmount("");}}} className="h-9 w-32 rounded-lg border border-[#e1e9e4] px-2 text-sm" />}
+                {selected&&<input aria-label="مبلغ التخصيص" inputMode="decimal" value={allocationAmounts[doc.id]} onChange={(event)=>{const next={...allocationAmounts,[doc.id]:event.target.value};setAllocationAmounts(next);setAmount(money(sumAllocations(next)));}} className="h-9 w-32 rounded-lg border border-[#e1e9e4] px-2 text-sm" />}
               </div>;})}
               {availableDocuments.length===0&&<p className="rounded-xl bg-[#f8faf9] p-4 font-normal text-[#89958f]">لا توجد مستندات مفتوحة لهذا الطرف.</p>}
             </div>
@@ -135,7 +143,7 @@ export function PaymentsScreen({ kind }: { kind: "receipts" | "vendor" }) {
           <label className="text-xs font-semibold text-[#52635a]">التاريخ<input type="date" required value={paymentDate} onChange={(e)=>setPaymentDate(e.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
           <div className="text-xs font-semibold text-[#52635a]">إجمالي المبلغ المخصص<input readOnly value={amount} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-[#f8faf9] px-3 text-sm"/><small className="mt-1 block font-normal text-[#89958f]">مجموع المبالغ الموزعة على المستندات</small></div>
           <label className="text-xs font-semibold text-[#52635a]">طريقة الدفع<select value={method} onChange={(e)=>setMethod(e.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm"><option value="bank_transfer">تحويل بنكي</option><option value="cash">نقداً</option><option value="card">بطاقة</option><option value="cheque">شيك</option><option value="other">أخرى</option></select></label>
-          <div className="flex items-end sm:col-span-2 lg:col-span-4"><button disabled={saving||selectedDocuments.length===0||!cashAccount||!controlAccount||selectedDocuments.some((doc)=>{try{return units(allocationAmounts[doc.id])<=0n||units(allocationAmounts[doc.id])>units(doc.total)-units(doc.amountPaid);}catch{return true;}})} className="h-11 rounded-xl bg-[#087f5b] px-6 text-sm font-bold text-white disabled:opacity-50">{saving?"جارٍ التسجيل والترحيل...":"حفظ وترحيل السند"}</button></div>
+          <div className="flex items-end sm:col-span-2 lg:col-span-4"><button disabled={saving||selectedDocuments.length===0||invalidAllocation||!cashAccount||!controlAccount} className="h-11 rounded-xl bg-[#087f5b] px-6 text-sm font-bold text-white disabled:opacity-50">{saving?"جارٍ التسجيل والترحيل...":"حفظ وترحيل السند"}</button></div>
         </form></section>
         {error&&<p role="alert" className="mb-4 rounded-xl bg-[#fff4f1] p-3 text-xs text-[#a13e32]">{error}</p>}
         <section className="overflow-hidden rounded-2xl border border-[#e5ece7] bg-white"><div className="p-5"><h2 className="font-bold">سجل {title}</h2><p className="mt-1 text-xs text-[#89958f]">{payments.length} سند</p></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-right"><thead className="bg-[#f8faf9] text-[11px] text-[#89958f]"><tr><th className="px-5 py-3">رقم السند</th><th className="px-5 py-3">{isReceipt?"العميل":"المورد"}</th><th className="px-5 py-3">التاريخ</th><th className="px-5 py-3">المبلغ</th><th className="px-5 py-3">الطريقة</th><th className="px-5 py-3">الحالة</th></tr></thead><tbody>{loading?<tr><td colSpan={6} className="p-8 text-center text-sm text-[#89958f]">جارٍ التحميل...</td></tr>:payments.length===0?<tr><td colSpan={6} className="p-8 text-center text-sm text-[#89958f]">لا توجد سندات بعد.</td></tr>:payments.map((row)=><tr key={row.id} className="border-t border-[#f0f3f1] text-xs"><td className="px-5 py-4 font-semibold">{row.paymentNumber}</td><td className="px-5 py-4">{isReceipt?row.customerName:row.vendorName}</td><td className="px-5 py-4">{new Date(row.paymentDate).toLocaleDateString("ar")}</td><td className="px-5 py-4 font-bold">{row.amount} {row.currency}</td><td className="px-5 py-4">{row.method}</td><td className="px-5 py-4">{row.status==="posted"?"مرحّل":row.status==="draft"?"مسودة":row.status}</td></tr>)}</tbody></table></div></section>
