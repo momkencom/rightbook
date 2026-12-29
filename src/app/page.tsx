@@ -16,6 +16,8 @@ const navigation = [
   { label: "سندات الصرف", icon: ArrowUpLeft, href: "/vendor-payments" },
   { label: "العملاء", icon: Users, href: "/customers" },
   { label: "الموردون", icon: Building2, href: "/vendors" },
+  { label: "كشف حساب العملاء", icon: FileText, href: "/statements/customers" },
+  { label: "كشف حساب الموردين", icon: FileText, href: "/statements/vendors" },
   { label: "الحسابات والبنوك", icon: Landmark, href: "/banking" },
   { label: "المنتجات والمخزون", icon: Package, href: "/inventory" },
   { label: "المحاسبة العامة", icon: BookOpen, href: "/accounting" },
