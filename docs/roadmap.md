@@ -24,7 +24,7 @@
 
 ## Batch 4 — Banking and inventory
 - [ ] Bank accounts, imports and reconciliation
-- [ ] Stock movements, valuation and purchase orders
+- [x] Warehouses, stock receipts/issues, on-hand balances and moving weighted-average valuation\n- [ ] Purchase orders, transfers, stock counts and inventory-to-ledger integration
 
 ## Batch 5 — Reporting and controls
 - [x] Trial balance, profit and loss and balance sheet calculations and company-scoped ledger queries\n- [ ] Cash flow statement and comparative reporting
