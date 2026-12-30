@@ -56,3 +56,24 @@
 - [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
+
+
+## Inventory operations — warehouse transfers
+- [x] Add atomic warehouse-to-warehouse transfers with source and destination balances updated in one database transaction.
+- [x] Lock both active warehouses in deterministic order and validate company ownership, product status and source availability.
+- [x] Carry stock at the source warehouse's moving-average cost; destination weighted average is recalculated.
+- [x] Persist paired immutable movement records with a shared transfer reference and an audit event.
+- [x] Expose an authenticated transfer API and Arabic RTL inventory form.
+- [x] Cover transfer valuation, value preservation and insufficient-stock rejection with unit tests.
+- [ ] General-ledger inventory posting and stock-count workflows remain separate follow-up work; transfers currently move subledger quantity/value only and do not create a journal entry.
+
+
+## Inventory operations — warehouse transfers and physical counts
+- [x] Transfer stock between active company warehouses in one transaction, preserving source carrying value and recalculating destination moving average.
+- [x] Persist paired immutable movement records under a shared transfer reference and emit an audit event.
+- [x] Add an authenticated transfer API and Arabic RTL form.
+- [x] Reconcile physical counted quantities against book balances using fixed-point arithmetic.
+- [x] Apply count surpluses at the existing moving-average cost; require an explicit unit cost when introducing stock into an empty balance.
+- [x] Apply shortages at the current average cost, prevent negative stock, and record immutable adjustment movements plus audit details.
+- [x] Record unchanged counts in the audit trail without creating zero-value movement rows.
+- [ ] General-ledger inventory posting, count-session drafts/approvals and stock-count sheets remain follow-up work. Current transfers and count adjustments update the inventory subledger and do not create journal entries.

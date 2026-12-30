@@ -1,14 +1,20 @@
-export const INITIAL_SETUP_WINDOW_MS = 10 * 60 * 1000;
-
 export function canCreateInitialAdministrator(input: {
-  startedAt: Date;
-  now: Date;
   hasAdministrator: boolean;
 }): boolean {
-  return !input.hasAdministrator
-    && input.now.getTime() < input.startedAt.getTime() + INITIAL_SETUP_WINDOW_MS;
+  return !input.hasAdministrator;
 }
 
-export function getSetupSecondsRemaining(startedAt: Date, now: Date): number {
-  return Math.max(0, Math.ceil((startedAt.getTime() + INITIAL_SETUP_WINDOW_MS - now.getTime()) / 1000));
+/**
+ * Reverse proxies may terminate TLS before the request reaches Next.js.
+ * Compare the browser Origin host with the externally forwarded host rather
+ * than comparing URL origins whose schemes can legitimately differ.
+ */
+export function isSameOriginHost(origin: string, requestHost: string): boolean {
+  if (!requestHost) return false;
+
+  try {
+    return new URL(origin).host.toLowerCase() === requestHost.trim().toLowerCase();
+  } catch {
+    return false;
+  }
 }

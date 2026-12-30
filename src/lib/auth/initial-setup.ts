@@ -6,39 +6,21 @@ import {
   organizationMembers, organizations, users,
 } from "@/db/schema";
 import { hashPassword } from "@/lib/auth/password";
-import { canCreateInitialAdministrator, getSetupSecondsRemaining } from "./initial-setup-policy";
+import { canCreateInitialAdministrator } from "./initial-setup-policy";
 
-const SETUP_SENTINEL = createHash("sha256").update("rightbook:initial-setup-window").digest("hex");
+const SETUP_LOCK = createHash("sha256").update("rightbook:initial-setup-lock").digest("hex");
 
-export async function ensureInitialSetupWindow(): Promise<void> {
-  await db.insert(authLoginAttempts).values({
-    identifierHash: SETUP_SENTINEL,
-    attempts: 0,
-    windowStartedAt: new Date(),
-  }).onConflictDoNothing({ target: authLoginAttempts.identifierHash });
-}
-
-async function readSetupState() {
-  await ensureInitialSetupWindow();
-  const [state] = await db.select({
-    startedAt: authLoginAttempts.windowStartedAt,
-  }).from(authLoginAttempts).where(eq(authLoginAttempts.identifierHash, SETUP_SENTINEL)).limit(1);
-  if (!state) throw new Error("Initial setup state could not be initialized.");
+export async function hasInitialAdministrator(): Promise<boolean> {
   const [administrator] = await db.select({ id: organizationMembers.id })
     .from(organizationMembers)
     .where(inArray(organizationMembers.role, ["owner", "admin"]))
     .limit(1);
-  return { startedAt: state.startedAt, hasAdministrator: Boolean(administrator) };
+  return Boolean(administrator);
 }
 
-export async function getInitialSetupStatus(now = new Date()) {
-  const state = await readSetupState();
-  const available = canCreateInitialAdministrator({ ...state, now });
-  return {
-    available,
-    completed: state.hasAdministrator,
-    remainingSeconds: available ? getSetupSecondsRemaining(state.startedAt, now) : 0,
-  };
+export async function getInitialSetupStatus() {
+  const completed = await hasInitialAdministrator();
+  return { available: canCreateInitialAdministrator({ hasAdministrator: completed }), completed };
 }
 
 function slugify(value: string): string {
@@ -57,8 +39,9 @@ export async function createInitialAdministrator(input: {
   fiscalYearStartMonth: number;
 }) {
   const email = input.email.trim().toLowerCase();
-  const status = await getInitialSetupStatus();
-  if (!status.available) throw new Error("Initial setup has expired or an administrator already exists.");
+  if (!(await getInitialSetupStatus()).available) {
+    throw new Error("Initial setup is unavailable because an administrator already exists.");
+  }
   const passwordHash = await hashPassword(input.password);
   const now = new Date();
   const fiscalMonth = input.fiscalYearStartMonth;
@@ -67,20 +50,24 @@ export async function createInitialAdministrator(input: {
   const startsAt = new Date(Date.UTC(startYear, monthIndex, 1));
   const endsAt = new Date(Date.UTC(startYear + 1, monthIndex, 1) - 1);
 
-  const result = await db.transaction(async (tx) => {
-    // Lock the persisted setup sentinel: simultaneous first-run requests cannot create two administrators.
-    const [state] = await tx.select({
-      startedAt: authLoginAttempts.windowStartedAt,
-    }).from(authLoginAttempts)
-      .where(eq(authLoginAttempts.identifierHash, SETUP_SENTINEL))
+  return db.transaction(async (tx) => {
+    // A persistent row lock serializes first-run creation across requests and app instances.
+    await tx.insert(authLoginAttempts).values({
+      identifierHash: SETUP_LOCK,
+      attempts: 0,
+      windowStartedAt: new Date(),
+    }).onConflictDoNothing({ target: authLoginAttempts.identifierHash });
+    const [lock] = await tx.select({ id: authLoginAttempts.id })
+      .from(authLoginAttempts)
+      .where(eq(authLoginAttempts.identifierHash, SETUP_LOCK))
       .for("update");
-    if (!state) throw new Error("Initial setup is unavailable.");
+    if (!lock) throw new Error("Initial setup is unavailable.");
     const [administrator] = await tx.select({ id: organizationMembers.id })
       .from(organizationMembers)
       .where(inArray(organizationMembers.role, ["owner", "admin"]))
       .limit(1);
-    if (!canCreateInitialAdministrator({ startedAt: state.startedAt, now, hasAdministrator: Boolean(administrator) })) {
-      throw new Error("Initial setup has expired or an administrator already exists.");
+    if (!canCreateInitialAdministrator({ hasAdministrator: Boolean(administrator) })) {
+      throw new Error("Initial setup is unavailable because an administrator already exists.");
     }
 
     const [existingUser] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
@@ -139,5 +126,4 @@ export async function createInitialAdministrator(input: {
     });
     return { userId: user.id, organizationId: organization.id, companyId: company.id };
   });
-  return result;
 }

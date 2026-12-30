@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
+import { hasInitialAdministrator } from "@/lib/auth/initial-setup";
 import { LogoutButton } from "@/components/logout-button";
 import {
   ArrowDownLeft, ArrowLeft, ArrowUpLeft, ArrowUpRight, Bell, BookOpen,
@@ -40,6 +41,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  if (!(await hasInitialAdministrator())) redirect("/setup");
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return (

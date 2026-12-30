@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { createInitialAdministrator, getInitialSetupStatus } from "@/lib/auth/initial-setup";
+import { isSameOriginHost } from "@/lib/auth/initial-setup-policy";
 
 const setupSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -25,9 +26,14 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) {
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const requestHost = forwardedHost || request.headers.get("host") || request.nextUrl.host;
+
+  // Compare hosts, not full origins: TLS may terminate at the reverse proxy.
+  if (origin && !isSameOriginHost(origin, requestHost)) {
     return NextResponse.json({ error: "طلب غير صالح." }, { status: 403 });
   }
+
   const payload: unknown = await request.json().catch(() => null);
   const parsed = setupSchema.safeParse(payload);
   if (!parsed.success) {
@@ -47,9 +53,9 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    const unavailable = message.includes("expired") || message.includes("already exists") || message.includes("unavailable");
+    const unavailable = message.includes("already exists") || message.includes("unavailable");
     return NextResponse.json({
-      error: unavailable ? "انتهت نافذة الإعداد أو تم إنشاء المسؤول بالفعل." : "تعذر إنشاء حساب المسؤول. تحقق من البيانات وحاول مرة أخرى.",
+      error: unavailable ? "تم إنشاء حساب المسؤول بالفعل، والإعداد الأولي مغلق." : "تعذر إنشاء حساب المسؤول. تحقق من البيانات وحاول مرة أخرى.",
     }, { status: unavailable ? 403 : 409 });
   }
 }
