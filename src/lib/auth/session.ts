@@ -89,7 +89,12 @@ export async function revokeSession(token: string) {
 export async function getCurrentUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
-  return token ? getSessionUser(token) : null;
+  if (!token) return null;
+  try {
+    return await getSessionUser(token);
+  } catch {
+    return null;
+  }
 }
 
 export { SESSION_COOKIE, SESSION_TTL_MS };
