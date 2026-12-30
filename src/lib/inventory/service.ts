@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 import { db } from "@/db";
 import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions";
 import {
   auditEvents, inventoryBalances, inventoryMovements, items, warehouses,
 } from "@/db/schema";
-import { applyInventoryMovement, type InventoryBalance } from "./valuation";
+import { applyInventoryMovement, transferInventory, type InventoryBalance } from "./valuation";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -106,6 +107,78 @@ export function recordInventoryIssue(input: {
   referenceType?: string; referenceId?: string; notes?: string;
 }) {
   return recordMovement({ ...input, direction: "out" });
+}
+
+
+export async function transferInventoryBetweenWarehouses(input: {
+  companyId: string; actorUserId: string; itemId: string;
+  sourceWarehouseId: string; destinationWarehouseId: string;
+  movementDate: Date | string; quantity: string; notes?: string;
+}) {
+  if (input.sourceWarehouseId === input.destinationWarehouseId) {
+    throw new Error("Source and destination warehouses must be different.");
+  }
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "inventory.write");
+    const warehouseIds = [input.sourceWarehouseId, input.destinationWarehouseId].sort();
+    const lockedWarehouses = await tx.select({ id: warehouses.id }).from(warehouses).where(and(
+      eq(warehouses.companyId, input.companyId), inArray(warehouses.id, warehouseIds),
+      eq(warehouses.active, true),
+    )).orderBy(warehouses.id).for("update");
+    if (lockedWarehouses.length !== 2) throw new Error("Both warehouses must be active and belong to this company.");
+    const [item] = await tx.select({ id: items.id, kind: items.kind }).from(items).where(and(
+      eq(items.id, input.itemId), eq(items.companyId, input.companyId), eq(items.active, true),
+    ));
+    if (!item || item.kind !== "product") throw new Error("Inventory transfers require an active product item.");
+    const balances = await tx.select().from(inventoryBalances).where(and(
+      eq(inventoryBalances.companyId, input.companyId), eq(inventoryBalances.itemId, input.itemId),
+      inArray(inventoryBalances.warehouseId, warehouseIds),
+    )).orderBy(inventoryBalances.warehouseId).for("update");
+    const zero: InventoryBalance = { quantityOnHand: "0.0000", averageUnitCost: "0.0000", inventoryValue: "0.0000" };
+    const sourceRow = balances.find((row) => row.warehouseId === input.sourceWarehouseId);
+    const destinationRow = balances.find((row) => row.warehouseId === input.destinationWarehouseId);
+    const result = transferInventory(sourceRow ?? zero, destinationRow ?? zero, input.quantity);
+    for (const [row, warehouseId, balance] of [
+      [sourceRow, input.sourceWarehouseId, result.source],
+      [destinationRow, input.destinationWarehouseId, result.destination],
+    ] as const) {
+      if (row) {
+        await tx.update(inventoryBalances).set({ ...balance, updatedAt: new Date() })
+          .where(eq(inventoryBalances.id, row.id));
+      } else {
+        await tx.insert(inventoryBalances).values({
+          companyId: input.companyId, itemId: input.itemId, warehouseId, ...balance,
+        });
+      }
+    }
+    const transferId = randomUUID();
+    const date = validDate(input.movementDate);
+    const movementRows = await tx.insert(inventoryMovements).values([
+      {
+        companyId: input.companyId, itemId: input.itemId, warehouseId: input.sourceWarehouseId,
+        movementDate: date, movementType: "adjustment", direction: "out", quantity: input.quantity,
+        unitCost: result.unitCost, totalCost: result.totalCost, referenceType: "inventory_transfer",
+        referenceId: transferId, notes: input.notes,
+      },
+      {
+        companyId: input.companyId, itemId: input.itemId, warehouseId: input.destinationWarehouseId,
+        movementDate: date, movementType: "adjustment", direction: "in", quantity: input.quantity,
+        unitCost: result.unitCost, totalCost: result.totalCost, referenceType: "inventory_transfer",
+        referenceId: transferId, notes: input.notes,
+      },
+    ]).returning({ id: inventoryMovements.id });
+    await tx.insert(auditEvents).values({
+      companyId: input.companyId, actorUserId: input.actorUserId,
+      entityType: "inventory_transfer", entityId: transferId, action: "transferred",
+      details: {
+        itemId: input.itemId, sourceWarehouseId: input.sourceWarehouseId,
+        destinationWarehouseId: input.destinationWarehouseId, quantity: input.quantity,
+        unitCost: result.unitCost, totalCost: result.totalCost,
+        movementIds: movementRows.map((row) => row.id),
+      },
+    });
+    return { id: transferId, movementIds: movementRows.map((row) => row.id), ...result };
+  });
 }
 
 export async function getInventoryBalances(input: {
