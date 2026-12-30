@@ -66,3 +66,22 @@ export function applyInventoryMovement(
     },
   };
 }
+
+
+export function transferInventory(
+  source: InventoryBalance,
+  destination: InventoryBalance,
+  quantity: string,
+) {
+  const outgoing = applyInventoryMovement(source, { direction: "out", quantity });
+  const incoming = applyInventoryMovement(destination, {
+    direction: "in", quantity, unitCost: outgoing.movementUnitCost,
+  });
+  return {
+    source: outgoing.balance,
+    destination: incoming.balance,
+    quantity,
+    unitCost: outgoing.movementUnitCost,
+    totalCost: outgoing.movementValue,
+  };
+}
