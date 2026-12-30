@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedRequestUser } from "@/lib/auth/request";
+import { validateEditableFields } from "@/lib/master-data/edit-policy";
 import {
   setCustomerActive, setVendorActive, setItemActive, setTaxCodeActive,
   updateCustomer, updateVendor, updateItem, updateTaxCode,
@@ -54,6 +55,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ k
   const rawChanges = "changes" in payload ? payload.changes : null;
   try {
     if (kind === "customers" || kind === "vendors") {
+      if (!rawChanges || typeof rawChanges !== "object" || !validateEditableFields(kind === "customers" ? "customer" : "vendor", rawChanges as Record<string, unknown>).valid) return NextResponse.json({ error: "حقول العميل أو المورد غير صالحة." }, { status: 400 });
       const parsed = contactChanges.safeParse(rawChanges);
       if (!parsed.success) return NextResponse.json({ error: "حقول العميل أو المورد غير صالحة. العملة والرمز لا يمكن تغييرهما بعد الإنشاء." }, { status: 400 });
       const input = { companyId, recordId, actorUserId: user.id, changes: parsed.data };
@@ -61,11 +63,13 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ k
       return NextResponse.json({ data: await updateVendor(input) });
     }
     if (kind === "items") {
+      if (!rawChanges || typeof rawChanges !== "object" || !validateEditableFields("item", rawChanges as Record<string, unknown>).valid) return NextResponse.json({ error: "حقول الصنف غير صالحة." }, { status: 400 });
       const parsed = itemChanges.safeParse(rawChanges);
       if (!parsed.success) return NextResponse.json({ error: "حقول الصنف غير صالحة. نوع الصنف وربط حسابات الأستاذ ثابتة." }, { status: 400 });
       return NextResponse.json({ data: await updateItem({ companyId, recordId, actorUserId: user.id, changes: parsed.data }) });
     }
     if (kind === "tax-codes") {
+      if (!rawChanges || typeof rawChanges !== "object" || !validateEditableFields("tax-code", rawChanges as Record<string, unknown>).valid) return NextResponse.json({ error: "حقول الرمز الضريبي غير صالحة." }, { status: 400 });
       const parsed = taxChanges.safeParse(rawChanges);
       if (!parsed.success) return NextResponse.json({ error: "حقول الرمز الضريبي غير صالحة. حسابات الضريبة ونطاق التطبيق ثابتة." }, { status: 400 });
       return NextResponse.json({ data: await updateTaxCode({ companyId, recordId, actorUserId: user.id, changes: parsed.data }) });
