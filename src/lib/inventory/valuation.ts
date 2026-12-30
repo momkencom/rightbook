@@ -85,3 +85,52 @@ export function transferInventory(
     totalCost: outgoing.movementValue,
   };
 }
+
+
+export function reconcileInventoryCount(
+  current: InventoryBalance,
+  countedQuantity: string,
+  unitCostWhenEmpty?: string,
+) {
+  const currentQuantity = units(current.quantityOnHand);
+  const counted = units(countedQuantity);
+  if (counted === currentQuantity) {
+    return {
+      direction: "none" as const,
+      deltaQuantity: "0.0000",
+      movementUnitCost: current.averageUnitCost,
+      movementValue: "0.0000",
+      balance: current,
+    };
+  }
+  if (counted > currentQuantity) {
+    const adjustmentQuantity = format(counted - currentQuantity);
+    const unitCost = currentQuantity === 0n
+      ? unitCostWhenEmpty
+      : current.averageUnitCost;
+    if (unitCost === undefined) {
+      throw new Error("A unit cost is required when counting stock into an empty balance.");
+    }
+    const result = applyInventoryMovement(current, {
+      direction: "in", quantity: adjustmentQuantity, unitCost,
+    });
+    return {
+      direction: "in" as const,
+      deltaQuantity: adjustmentQuantity,
+      movementUnitCost: result.movementUnitCost,
+      movementValue: result.movementValue,
+      balance: result.balance,
+    };
+  }
+  const adjustmentQuantity = format(currentQuantity - counted);
+  const result = applyInventoryMovement(current, {
+    direction: "out", quantity: adjustmentQuantity,
+  });
+  return {
+    direction: "out" as const,
+    deltaQuantity: adjustmentQuantity,
+    movementUnitCost: result.movementUnitCost,
+    movementValue: result.movementValue,
+    balance: result.balance,
+  };
+}
