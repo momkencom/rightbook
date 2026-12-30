@@ -2,16 +2,10 @@ export type DatabaseConfig =
   | { provider: "sqlite"; url: string }
   | { provider: "postgres"; url: string };
 
-export interface DatabaseEnvironment {
-  DB_PROVIDER?: string;
-  SQLITE_DATABASE_URL?: string;
-  DATABASE_URL?: string;
-}
-
 const DEFAULT_SQLITE_URL = "file:./data/rightbook.db";
 
 export function resolveDatabaseConfig(
-  env: DatabaseEnvironment = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): DatabaseConfig {
   const provider = (env.DB_PROVIDER ?? "sqlite").trim().toLowerCase();
 
