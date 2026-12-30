@@ -5,7 +5,7 @@ import { assertCompanyPermission, type Permission } from "@/lib/auth/permissions
 import {
   auditEvents, inventoryBalances, inventoryMovements, items, warehouses,
 } from "@/db/schema";
-import { applyInventoryMovement, transferInventory, type InventoryBalance } from "./valuation";
+import { applyInventoryMovement, reconcileInventoryCount, transferInventory, type InventoryBalance } from "./valuation";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -178,6 +178,71 @@ export async function transferInventoryBetweenWarehouses(input: {
       },
     });
     return { id: transferId, movementIds: movementRows.map((row) => row.id), ...result };
+  });
+}
+
+
+export async function recordInventoryCount(input: {
+  companyId: string; actorUserId: string; itemId: string; warehouseId: string;
+  countDate: Date | string; countedQuantity: string; unitCostWhenEmpty?: string; notes?: string;
+}) {
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "inventory.write");
+    const [warehouse] = await tx.select({ id: warehouses.id }).from(warehouses).where(and(
+      eq(warehouses.id, input.warehouseId), eq(warehouses.companyId, input.companyId),
+      eq(warehouses.active, true),
+    )).for("update");
+    if (!warehouse) throw new Error("Active warehouse not found for this company.");
+    const [item] = await tx.select({ id: items.id, kind: items.kind }).from(items).where(and(
+      eq(items.id, input.itemId), eq(items.companyId, input.companyId), eq(items.active, true),
+    ));
+    if (!item || item.kind !== "product") throw new Error("Stock counts require an active product item.");
+    const [existing] = await tx.select().from(inventoryBalances).where(and(
+      eq(inventoryBalances.companyId, input.companyId), eq(inventoryBalances.itemId, input.itemId),
+      eq(inventoryBalances.warehouseId, input.warehouseId),
+    )).for("update");
+    const current: InventoryBalance = existing ? {
+      quantityOnHand: existing.quantityOnHand,
+      averageUnitCost: existing.averageUnitCost,
+      inventoryValue: existing.inventoryValue,
+    } : { quantityOnHand: "0.0000", averageUnitCost: "0.0000", inventoryValue: "0.0000" };
+    const result = reconcileInventoryCount(current, input.countedQuantity, input.unitCostWhenEmpty);
+    if (result.direction !== "none") {
+      if (existing) {
+        await tx.update(inventoryBalances).set({ ...result.balance, updatedAt: new Date() })
+          .where(eq(inventoryBalances.id, existing.id));
+      } else {
+        await tx.insert(inventoryBalances).values({
+          companyId: input.companyId, itemId: input.itemId, warehouseId: input.warehouseId,
+          ...result.balance,
+        });
+      }
+    }
+    const countId = randomUUID();
+    let movementId: string | undefined;
+    if (result.direction !== "none") {
+      const [movement] = await tx.insert(inventoryMovements).values({
+        companyId: input.companyId, itemId: input.itemId, warehouseId: input.warehouseId,
+        movementDate: validDate(input.countDate), movementType: "adjustment",
+        direction: result.direction, quantity: result.deltaQuantity,
+        unitCost: result.movementUnitCost, totalCost: result.movementValue,
+        referenceType: "inventory_count", referenceId: countId, notes: input.notes,
+      }).returning({ id: inventoryMovements.id });
+      movementId = movement.id;
+    }
+    await tx.insert(auditEvents).values({
+      companyId: input.companyId, actorUserId: input.actorUserId,
+      entityType: "inventory_count", entityId: countId,
+      action: result.direction === "none" ? "counted_no_change" : "adjusted",
+      details: {
+        itemId: input.itemId, warehouseId: input.warehouseId,
+        bookQuantity: current.quantityOnHand, countedQuantity: input.countedQuantity,
+        adjustmentDirection: result.direction, adjustmentQuantity: result.deltaQuantity,
+        adjustmentValue: result.movementValue, movementId, resultingBalance: result.balance,
+        notes: input.notes,
+      },
+    });
+    return { id: countId, movementId, bookQuantity: current.quantityOnHand, ...result };
   });
 }
 
