@@ -101,6 +101,30 @@ export function InventoryScreen() {
     } finally { setSaving(false); }
   }
 
+  async function transferStock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!companyId || !transferSource || !transferDestination || !itemId || transferSource === transferDestination) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/inventory/transfers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyId, itemId, sourceWarehouseId: transferSource,
+          destinationWarehouseId: transferDestination, movementDate, quantity: transferQuantity,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "تعذر تحويل المخزون.");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر تحويل المخزون.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function recordMovement(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!companyId || !selectedWarehouse || !itemId) return;
