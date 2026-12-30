@@ -22,6 +22,8 @@ export function InventoryScreen() {
   const [transferSource, setTransferSource] = useState("");
   const [transferDestination, setTransferDestination] = useState("");
   const [transferQuantity, setTransferQuantity] = useState("1.0000");
+  const [countedQuantity, setCountedQuantity] = useState("0.0000");
+  const [countUnitCost, setCountUnitCost] = useState("");
   const [itemId, setItemId] = useState("");
   const [movementType, setMovementType] = useState<"receipt" | "issue">("receipt");
   const [quantity, setQuantity] = useState("1.0000");
@@ -125,6 +127,32 @@ export function InventoryScreen() {
     }
   }
 
+  async function recordCount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!companyId || !selectedWarehouse || !itemId) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/inventory/counts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyId, itemId, warehouseId: selectedWarehouse,
+          countDate: movementDate, countedQuantity,
+          ...(countUnitCost.trim() ? { unitCostWhenEmpty: countUnitCost.trim() } : {}),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "تعذر تسجيل الجرد.");
+      setCountUnitCost("");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر تسجيل الجرد.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function recordMovement(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!companyId || !selectedWarehouse || !itemId) return;
@@ -159,6 +187,17 @@ export function InventoryScreen() {
             <label className="text-xs font-semibold text-[#52635a]">إلى مستودع<select required value={transferDestination} onChange={(event)=>setTransferDestination(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{warehouses.filter((warehouse)=>warehouse.id!==transferSource).map((warehouse)=><option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>
             <label className="text-xs font-semibold text-[#52635a]">الكمية<input required value={transferQuantity} onChange={(event)=>setTransferQuantity(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
             <button disabled={saving||warehouses.length<2||!items.length||transferSource===transferDestination} className="mt-auto h-10 rounded-xl bg-[#087f5b] px-4 text-sm font-bold text-white disabled:opacity-50">{saving?"جارٍ التحويل...":"تنفيذ التحويل"}</button>
+          </form>
+        </section>
+        <section className="mt-5 rounded-2xl border border-[#e5ece7] bg-white p-5">
+          <h2 className="mb-2 font-bold">الجرد الفعلي وتسوية الرصيد</h2>
+          <p className="mb-4 text-xs text-[#89958f]">أدخل الكمية التي تم عدّها فعليًا. ينشئ النظام حركة تسوية عند وجود فرق فقط، ويحتفظ بالتكلفة المتوسطة.</p>
+          <form onSubmit={recordCount} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="text-xs font-semibold text-[#52635a]">المستودع<select required value={selectedWarehouse} onChange={(event)=>setSelectedWarehouse(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{warehouses.map((warehouse)=><option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>
+            <label className="text-xs font-semibold text-[#52635a]">الصنف<select required value={itemId} onChange={(event)=>setItemId(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{items.map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label className="text-xs font-semibold text-[#52635a]">الكمية المعدودة<input required value={countedQuantity} onChange={(event)=>setCountedQuantity(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
+            <label className="text-xs font-semibold text-[#52635a]">تكلفة الوحدة عند رصيد صفري (اختياري)<input value={countUnitCost} onChange={(event)=>setCountUnitCost(event.target.value)} placeholder="مثال: 2.5000" className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm"/></label>
+            <button disabled={saving||!warehouses.length||!items.length} className="h-10 rounded-xl bg-[#087f5b] px-4 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2 lg:col-span-4">{saving?"جارٍ تسجيل الجرد...":"اعتماد الجرد وتسوية الفرق"}</button>
           </form>
         </section>
         {error&&<p role="alert" className="my-4 rounded-xl bg-[#fff4f1] p-3 text-xs text-[#a13e32]">{error}</p>}
