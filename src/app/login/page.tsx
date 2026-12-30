@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
@@ -12,6 +12,17 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/setup", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((status: { available?: boolean } | null) => {
+        if (active && status?.available) router.replace("/setup");
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [router]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

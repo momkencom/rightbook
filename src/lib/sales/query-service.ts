@@ -73,8 +73,8 @@ export async function getSalesInvoiceDetails(input: { companyId: string; actorUs
   )).where(and(eq(salesInvoices.companyId, input.companyId), eq(salesInvoices.id, input.invoiceId))).limit(1);
   if (!invoice) throw new Error("Sales invoice not found for this company.");
   const lines = await db.select({
-    id: salesInvoiceLines.id, description: salesInvoiceLines.description,
-    quantity: salesInvoiceLines.quantity, unitPrice: salesInvoiceLines.unitPrice,
+    id: salesInvoiceLines.id, itemId: salesInvoiceLines.itemId, taxCodeId: salesInvoiceLines.taxCodeId,
+    description: salesInvoiceLines.description, quantity: salesInvoiceLines.quantity, unitPrice: salesInvoiceLines.unitPrice,
     lineSubtotal: salesInvoiceLines.lineSubtotal, taxRate: salesInvoiceLines.taxRate,
     taxAmount: salesInvoiceLines.taxAmount, lineTotal: salesInvoiceLines.lineTotal,
     itemName: items.name, taxCodeName: taxCodes.name,
@@ -94,14 +94,14 @@ export async function getPurchaseBillDetails(input: { companyId: string; actorUs
     currency: purchaseBills.currency, subtotal: purchaseBills.subtotal,
     taxTotal: purchaseBills.taxTotal, total: purchaseBills.total,
     amountPaid: purchaseBills.amountPaid, status: purchaseBills.status,
-    memo: purchaseBills.memo, journalEntryId: purchaseBills.journalEntryId,
+    memo: purchaseBills.memo, vendorReference: purchaseBills.vendorReference, journalEntryId: purchaseBills.journalEntryId,
   }).from(purchaseBills).innerJoin(vendors, and(
     eq(vendors.id, purchaseBills.vendorId), eq(vendors.companyId, purchaseBills.companyId),
   )).where(and(eq(purchaseBills.companyId, input.companyId), eq(purchaseBills.id, input.billId))).limit(1);
   if (!bill) throw new Error("Purchase bill not found for this company.");
   const lines = await db.select({
-    id: purchaseBillLines.id, description: purchaseBillLines.description,
-    quantity: purchaseBillLines.quantity, unitPrice: purchaseBillLines.unitPrice,
+    id: purchaseBillLines.id, itemId: purchaseBillLines.itemId, taxCodeId: purchaseBillLines.taxCodeId,
+    description: purchaseBillLines.description, quantity: purchaseBillLines.quantity, unitPrice: purchaseBillLines.unitPrice,
     lineSubtotal: purchaseBillLines.lineSubtotal, taxRate: purchaseBillLines.taxRate,
     taxAmount: purchaseBillLines.taxAmount, lineTotal: purchaseBillLines.lineTotal,
     itemName: items.name, taxCodeName: taxCodes.name,

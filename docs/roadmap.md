@@ -6,6 +6,8 @@
 - [x] PostgreSQL/Drizzle initial domain schema
 - [x] Health endpoint and CI workflow
 - [x] Server-side session login/logout, scrypt password hashing, login throttling and one-time owner bootstrap
+- [x] First-run administrator setup page with a persistent ten-minute startup window, atomic owner creation and immediate sign-in
+- [x] Safe editing of customer/vendor contact details, item descriptions/prices and tax-code names/rates with company-scoped permissions and audit events
 
 ## Batch 2 — Accounting engine
 - [x] Exact decimal arithmetic and balanced journal validation
@@ -49,7 +51,8 @@
 - [x] Owner/admin member role management API and Arabic settings screen
 - [x] Arabic paginated audit-log UI and receipt/vendor payment workspaces with multi-document allocation
 - [x] Transactional edit endpoints for draft sales invoices and purchase bills, including line replacement, totals recalculation, tenant/role checks and audit events
-- [ ] Member invitations, master-data edit/archive and full document detail screens
+- [ ] Member invitations and master-data edit (non-destructive soft archive/restore delivered for customers, vendors, items and tax codes)
+- [x] Invoice and bill detail routes with multi-line draft editing, line item/tax-code preservation, and links from document registers
 - [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
