@@ -56,3 +56,13 @@
 - [ ] Import/export, observability and deployment hardening
 
 All batches require automated tests and review before merge. Scope is expanded only when the previous accounting invariants remain intact.
+
+
+## Inventory operations — warehouse transfers
+- [x] Add atomic warehouse-to-warehouse transfers with source and destination balances updated in one database transaction.
+- [x] Lock both active warehouses in deterministic order and validate company ownership, product status and source availability.
+- [x] Carry stock at the source warehouse's moving-average cost; destination weighted average is recalculated.
+- [x] Persist paired immutable movement records with a shared transfer reference and an audit event.
+- [x] Expose an authenticated transfer API and Arabic RTL inventory form.
+- [x] Cover transfer valuation, value preservation and insufficient-stock rejection with unit tests.
+- [ ] General-ledger inventory posting and stock-count workflows remain separate follow-up work; transfers currently move subledger quantity/value only and do not create a journal entry.
