@@ -7,6 +7,7 @@
 - [x] Health endpoint and CI workflow
 - [x] Server-side session login/logout, scrypt password hashing, login throttling and one-time owner bootstrap
 - [x] First-run administrator setup page with a persistent ten-minute startup window, atomic owner creation and immediate sign-in
+- [x] Safe editing of customer/vendor contact details, item descriptions/prices and tax-code names/rates with company-scoped permissions and audit events
 
 ## Batch 2 — Accounting engine
 - [x] Exact decimal arithmetic and balanced journal validation
