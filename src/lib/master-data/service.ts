@@ -121,6 +121,83 @@ export async function createTaxCode(input: {
   });
 }
 
+
+type MasterDataEditInput = { companyId: string; actorUserId: string; recordId: string };
+
+export async function updateCustomer(input: MasterDataEditInput & {
+  changes: { displayName?: string; email?: string | null; phone?: string | null; taxNumber?: string | null };
+}) {
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
+    const [record] = await tx.update(customers).set({
+      ...(input.changes.displayName !== undefined ? { displayName: input.changes.displayName.trim() } : {}),
+      ...(input.changes.email !== undefined ? { email: input.changes.email } : {}),
+      ...(input.changes.phone !== undefined ? { phone: input.changes.phone } : {}),
+      ...(input.changes.taxNumber !== undefined ? { taxNumber: input.changes.taxNumber } : {}),
+      updatedAt: new Date(),
+    }).where(and(eq(customers.id, input.recordId), eq(customers.companyId, input.companyId)))
+      .returning({ id: customers.id, code: customers.code, displayName: customers.displayName, email: customers.email, phone: customers.phone, taxNumber: customers.taxNumber, currency: customers.currency });
+    if (!record) throw new Error("Customer not found in this company.");
+    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "customer", entityId: record.id, action: "updated", details: { changedFields: Object.keys(input.changes) } });
+    return record;
+  });
+}
+
+export async function updateVendor(input: MasterDataEditInput & {
+  changes: { displayName?: string; email?: string | null; phone?: string | null; taxNumber?: string | null };
+}) {
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
+    const [record] = await tx.update(vendors).set({
+      ...(input.changes.displayName !== undefined ? { displayName: input.changes.displayName.trim() } : {}),
+      ...(input.changes.email !== undefined ? { email: input.changes.email } : {}),
+      ...(input.changes.phone !== undefined ? { phone: input.changes.phone } : {}),
+      ...(input.changes.taxNumber !== undefined ? { taxNumber: input.changes.taxNumber } : {}),
+      updatedAt: new Date(),
+    }).where(and(eq(vendors.id, input.recordId), eq(vendors.companyId, input.companyId)))
+      .returning({ id: vendors.id, code: vendors.code, displayName: vendors.displayName, email: vendors.email, phone: vendors.phone, taxNumber: vendors.taxNumber, currency: vendors.currency });
+    if (!record) throw new Error("Vendor not found in this company.");
+    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "vendor", entityId: record.id, action: "updated", details: { changedFields: Object.keys(input.changes) } });
+    return record;
+  });
+}
+
+export async function updateItem(input: MasterDataEditInput & {
+  changes: { name?: string; description?: string | null; unit?: string; salesPrice?: string; purchasePrice?: string };
+}) {
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
+    const [record] = await tx.update(items).set({
+      ...(input.changes.name !== undefined ? { name: input.changes.name.trim() } : {}),
+      ...(input.changes.description !== undefined ? { description: input.changes.description } : {}),
+      ...(input.changes.unit !== undefined ? { unit: input.changes.unit.trim() } : {}),
+      ...(input.changes.salesPrice !== undefined ? { salesPrice: input.changes.salesPrice } : {}),
+      ...(input.changes.purchasePrice !== undefined ? { purchasePrice: input.changes.purchasePrice } : {}),
+      updatedAt: new Date(),
+    }).where(and(eq(items.id, input.recordId), eq(items.companyId, input.companyId)))
+      .returning({ id: items.id, sku: items.sku, name: items.name, description: items.description, unit: items.unit, salesPrice: items.salesPrice, purchasePrice: items.purchasePrice });
+    if (!record) throw new Error("Item not found in this company.");
+    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "item", entityId: record.id, action: "updated", details: { changedFields: Object.keys(input.changes) } });
+    return record;
+  });
+}
+
+export async function updateTaxCode(input: MasterDataEditInput & {
+  changes: { name?: string; rate?: string };
+}) {
+  return db.transaction(async (tx) => {
+    await assertMember(tx, input.companyId, input.actorUserId, "master_data.write");
+    const [record] = await tx.update(taxCodes).set({
+      ...(input.changes.name !== undefined ? { name: input.changes.name.trim() } : {}),
+      ...(input.changes.rate !== undefined ? { rate: input.changes.rate } : {}),
+    }).where(and(eq(taxCodes.id, input.recordId), eq(taxCodes.companyId, input.companyId)))
+      .returning({ id: taxCodes.id, code: taxCodes.code, name: taxCodes.name, rate: taxCodes.rate, appliesTo: taxCodes.appliesTo });
+    if (!record) throw new Error("Tax code not found in this company.");
+    await tx.insert(auditEvents).values({ companyId: input.companyId, actorUserId: input.actorUserId, entityType: "tax_code", entityId: record.id, action: "updated", details: { changedFields: Object.keys(input.changes) } });
+    return record;
+  });
+}
+
 export async function listMasterData(input: { companyId: string; actorUserId: string }) {
   await db.transaction(async (tx) => assertMember(tx, input.companyId, input.actorUserId, "master_data.read"));
   const [customerRows, vendorRows, itemRows, taxRows, accountRows] = await Promise.all([
