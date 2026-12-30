@@ -47,9 +47,9 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    const unavailable = message.includes("expired") || message.includes("already exists") || message.includes("unavailable");
+    const unavailable = message.includes("already exists") || message.includes("unavailable");
     return NextResponse.json({
-      error: unavailable ? "انتهت نافذة الإعداد أو تم إنشاء المسؤول بالفعل." : "تعذر إنشاء حساب المسؤول. تحقق من البيانات وحاول مرة أخرى.",
+      error: unavailable ? "تم إنشاء حساب المسؤول بالفعل، والإعداد الأولي مغلق." : "تعذر إنشاء حساب المسؤول. تحقق من البيانات وحاول مرة أخرى.",
     }, { status: unavailable ? 403 : 409 });
   }
 }
