@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyInventoryMovement } from "./valuation";
+import { applyInventoryMovement, transferInventory } from "./valuation";
 
 test("receipts calculate moving weighted average cost with fixed precision", () => {
   const first = applyInventoryMovement({ quantityOnHand: "0.0000", averageUnitCost: "0.0000", inventoryValue: "0.0000" }, {
@@ -35,4 +35,28 @@ test("zero stock resets average cost and malformed values are rejected", () => {
   assert.throws(() => applyInventoryMovement({ quantityOnHand: "0.0000", averageUnitCost: "0.0000", inventoryValue: "0.0000" }, {
     direction: "in", quantity: "-1", unitCost: "2",
   }), /positive/);
+});
+
+
+test("warehouse transfer preserves quantity and carrying value at source average cost", () => {
+  const result = transferInventory(
+    { quantityOnHand: "12.0000", averageUnitCost: "4.0000", inventoryValue: "48.0000" },
+    { quantityOnHand: "3.0000", averageUnitCost: "2.0000", inventoryValue: "6.0000" },
+    "5.0000",
+  );
+  assert.deepEqual(result.source, {
+    quantityOnHand: "7.0000", averageUnitCost: "4.0000", inventoryValue: "28.0000",
+  });
+  assert.deepEqual(result.destination, {
+    quantityOnHand: "8.0000", averageUnitCost: "3.2500", inventoryValue: "26.0000",
+  });
+  assert.equal(result.totalCost, "20.0000");
+});
+
+test("warehouse transfer rejects a quantity above source stock", () => {
+  assert.throws(() => transferInventory(
+    { quantityOnHand: "1.0000", averageUnitCost: "4.0000", inventoryValue: "4.0000" },
+    { quantityOnHand: "0.0000", averageUnitCost: "0.0000", inventoryValue: "0.0000" },
+    "2.0000",
+  ), /Insufficient stock/);
 });
