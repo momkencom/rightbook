@@ -10,14 +10,6 @@ import { canCreateInitialAdministrator } from "./initial-setup-policy";
 
 const SETUP_LOCK = createHash("sha256").update("rightbook:initial-setup-lock").digest("hex");
 
-async function ensureInitialSetupLock(tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) {
-  await tx.insert(authLoginAttempts).values({
-    identifierHash: SETUP_LOCK,
-    attempts: 0,
-    windowStartedAt: new Date(),
-  }).onConflictDoNothing({ target: authLoginAttempts.identifierHash });
-}
-
 export async function hasInitialAdministrator(): Promise<boolean> {
   const [administrator] = await db.select({ id: organizationMembers.id })
     .from(organizationMembers)
@@ -60,7 +52,11 @@ export async function createInitialAdministrator(input: {
 
   return db.transaction(async (tx) => {
     // A persistent row lock serializes first-run creation across requests and app instances.
-    await ensureInitialSetupLock(tx);
+    await tx.insert(authLoginAttempts).values({
+      identifierHash: SETUP_LOCK,
+      attempts: 0,
+      windowStartedAt: new Date(),
+    }).onConflictDoNothing({ target: authLoginAttempts.identifierHash });
     const [lock] = await tx.select({ id: authLoginAttempts.id })
       .from(authLoginAttempts)
       .where(eq(authLoginAttempts.identifierHash, SETUP_LOCK))
