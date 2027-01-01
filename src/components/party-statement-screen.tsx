@@ -85,10 +85,10 @@ export function PartyStatementScreen({ kind }: Props) {
   const money = (value: string) => Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
   return (
-    <main className="min-h-screen bg-[#f5f7f8] px-4 py-6 text-[#15231f] sm:px-7 lg:px-10" dir="rtl">
-      <div className="mx-auto max-w-6xl">
+    <main className="rb-screen rb-screen min-h-screen bg-[#f5f7f8] px-4 py-6 text-[#15231f] sm:px-7 lg:px-10" dir="rtl">
+      <div className="rb-screen-inner rb-screen-inner mx-auto max-w-6xl">
         <header className="mb-7"><p className="mb-1 text-xs text-[#89958f]">المبيعات والمشتريات</p><h1 className="text-2xl font-bold">{title}</h1><p className="mt-2 text-sm text-[#7b8982]">حركة الحساب والرصيد الافتتاحي والختامي حسب العملة والفترة المحددة.</p></header>
-        <section className="mb-6 rounded-2xl border border-[#e5ece7] bg-white p-5">
+        <section className="mb-6 rb-panel p-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <label className="text-xs font-semibold text-[#52635a]">الشركة<select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPartyId(""); setStatement(null); setError(""); }} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
             <label className="text-xs font-semibold text-[#52635a]">{customer ? "العميل" : "المورد"}<select value={partyId} onChange={(event) => { const id = event.target.value; setPartyId(id); const party = parties.find((item) => item.id === id); if (party) setCurrency(party.currency); setStatement(null); }} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{parties.map((party) => <option key={party.id} value={party.id}>{party.code} · {party.displayName}</option>)}</select></label>
@@ -99,7 +99,7 @@ export function PartyStatementScreen({ kind }: Props) {
           <button onClick={() => void loadStatement()} disabled={!partyId || loading || !/^[A-Z]{3}$/.test(currency)} className="mt-5 flex h-11 items-center gap-2 rounded-xl bg-[#087f5b] px-5 text-sm font-bold text-white disabled:opacity-50"><FileText size={16}/>{loading ? "جارٍ إعداد الكشف..." : "عرض كشف الحساب"}</button>
         </section>
         {error && <p role="alert" className="mb-4 rounded-xl bg-[#fff4f1] p-3 text-xs text-[#a13e32]">{error}</p>}
-        {statement && <section className="overflow-hidden rounded-2xl border border-[#e5ece7] bg-white">
+        {statement && <section className="overflow-hidden rb-panel">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1ee] p-5"><div><h2 className="font-bold">{selectedParty?.displayName}</h2><p className="mt-1 text-xs text-[#89958f]">{statement.startDate} — {statement.endDate} · {currency}</p></div><button onClick={() => void loadStatement()} aria-label="تحديث" className="rounded-xl border border-[#e1e9e4] p-2.5 text-[#65756d]"><RefreshCw size={15}/></button></div>
           <div className="grid grid-cols-1 gap-3 border-b border-[#edf1ee] p-5 sm:grid-cols-3">
             <div className="rounded-xl bg-[#f8faf9] p-4"><p className="text-xs text-[#89958f]">الرصيد الافتتاحي</p><b className="mt-2 block text-lg">{money(statement.openingBalance)} {currency}</b></div>

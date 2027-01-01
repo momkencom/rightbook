@@ -187,13 +187,13 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
   });
 
   return (
-    <main className="min-h-screen bg-[#f5f7f8] px-4 py-6 text-[#15231f] sm:px-7 lg:px-10" dir="rtl">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <main className="rb-screen rb-screen min-h-screen bg-[#f5f7f8] px-4 py-6 text-[#15231f] sm:px-7 lg:px-10" dir="rtl">
+      <div className="rb-screen-inner rb-screen-inner mx-auto max-w-6xl">
+        <header className="rb-page-heading rb-page-heading mb-7 flex flex-wrap items-end justify-between gap-4">
           <div><p className="mb-1 text-xs text-[#89958f]">المبيعات والمشتريات</p><h1 className="text-2xl font-bold">{view.title}</h1><p className="mt-2 text-sm text-[#7b8982]">متابعة المستندات وحالات السداد للشركة المحددة.</p><a href={kind==="invoices"?"/payments/receipts":"/payments/vendor"} className="mt-3 inline-flex text-xs font-bold text-[#087f5b]">{kind==="invoices"?"إدارة سندات القبض ←":"إدارة سندات الصرف ←"}</a></div>
           <label className="flex items-center gap-2 text-xs text-[#65756d]">الشركة<select value={companyId} onChange={(event)=>{setLoading(true);setCompanyId(event.target.value);}} className="h-10 min-w-44 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm outline-none focus:border-[#087f5b]">{companies.map((company)=><option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
         </header>
-        {showCreate && <section className="mb-6 rounded-2xl border border-[#e5ece7] bg-white p-5">
+        {showCreate && <section className="mb-6 rb-panel p-5">
           <div className="mb-4 flex items-center justify-between"><h2 className="font-bold">إنشاء مسودة {kind === "invoices" ? "فاتورة مبيعات" : "فاتورة مشتريات"}</h2><button type="button" onClick={()=>setShowCreate(false)} className="text-xs text-[#89958f]">إغلاق</button></div>
           <form onSubmit={createDraft} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs font-semibold text-[#52635a]">رقم المستند<input required value={documentNumber} onChange={(event)=>setDocumentNumber(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm outline-none focus:border-[#087f5b]"/></label>
@@ -207,14 +207,14 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
             <div className="flex items-end sm:col-span-2 lg:col-span-4"><button disabled={saving || !parties.length || !masterData.items.length} className="h-11 rounded-xl bg-[#087f5b] px-6 text-sm font-bold text-white disabled:opacity-50">{saving ? "جارٍ الحفظ..." : "حفظ كمسودة"}</button></div>
           </form>
         </section>}
-        <section className="overflow-hidden rounded-2xl border border-[#e5ece7] bg-white">
+        <section className="overflow-hidden rb-panel">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1ee] p-5">
             <div><h2 className="font-bold">كل المستندات</h2><p className="mt-1 text-xs text-[#89958f]">{rows.length} مستند</p></div>
             <div className="flex items-center gap-2"><button onClick={()=>setShowCreate(!showCreate)} className="flex h-10 items-center gap-2 rounded-xl bg-[#087f5b] px-3 text-xs font-bold text-white"><Plus size={15}/> مسودة جديدة</button><div className="flex h-10 items-center gap-2 rounded-xl border border-[#e1e9e4] px-3"><Search size={15} className="text-[#89958f]"/><input value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="بحث بالرقم أو الاسم" className="w-40 bg-transparent text-xs outline-none sm:w-52"/></div><button onClick={()=>void load()} aria-label="تحديث" className="rounded-xl border border-[#e1e9e4] p-2.5 text-[#65756d]"><RefreshCw size={15}/></button></div>
           </div>
           {error && <p role="alert" className="m-4 rounded-xl bg-[#fff4f1] p-3 text-xs text-[#a13e32]">{error}</p>}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-right">
+            <table className="rb-data-table rb-data-table w-full min-w-[760px] text-right">
               <thead className="bg-[#f8faf9] text-[11px] text-[#89958f]"><tr><th className="px-5 py-3">رقم المستند</th><th className="px-5 py-3">العميل / المورد</th><th className="px-5 py-3">التاريخ</th><th className="px-5 py-3">الاستحقاق</th><th className="px-5 py-3">الإجمالي</th><th className="px-5 py-3">المسدد</th><th className="px-5 py-3">الحالة</th><th className="px-5 py-3">إجراء</th></tr></thead>
               <tbody>{loading ? <tr><td colSpan={8} className="p-8 text-center text-sm text-[#89958f]">جارٍ التحميل...</td></tr> : filtered.length===0 ? <tr><td colSpan={7} className="p-8 text-center text-sm text-[#89958f]">لا توجد مستندات لعرضها.</td></tr> : filtered.map((row)=><tr key={row.id} className="border-t border-[#f0f3f1] text-xs"><td className="px-5 py-4 font-semibold text-[#087f5b]"><a className="hover:underline" href={(kind === "invoices" ? "/invoices/" : "/bills/") + row.id}>{kind==="invoices"?row.invoiceNumber:row.billNumber}</a></td><td className="px-5 py-4">{kind==="invoices"?row.customerName:row.vendorName}</td><td className="px-5 py-4 text-[#89958f]">{new Date(row.issueDate).toLocaleDateString("ar")}</td><td className="px-5 py-4 text-[#89958f]">{new Date(row.dueDate).toLocaleDateString("ar")}</td><td className="px-5 py-4 font-bold">{row.total} {row.currency}</td><td className="px-5 py-4">{row.amountPaid} {row.currency}</td><td className="px-5 py-4"><span className="rounded-full bg-[#eaf6f0] px-3 py-1 text-[10px] text-[#087f5b]">{statusLabels[row.status] ?? row.status}</span></td><td className="px-5 py-4">{row.status === "draft" ? <button onClick={()=>void postDocument(row)} className="rounded-lg bg-[#087f5b] px-3 py-1.5 text-[10px] font-bold text-white">ترحيل</button> : <span className="text-[#a2ada6]">—</span>}</td></tr>)}</tbody>
             </table>

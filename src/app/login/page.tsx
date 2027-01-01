@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { ArrowLeft, BookOpen, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,69 +17,36 @@ export default function LoginPage() {
     let active = true;
     fetch("/api/auth/setup", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
-      .then((status: { available?: boolean } | null) => {
-        if (active && status?.available) router.replace("/setup");
-      })
+      .then((status: { available?: boolean } | null) => { if (active && status?.available) router.replace("/setup"); })
       .catch(() => undefined);
     return () => { active = false; };
   }, [router]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setLoading(true);
+    event.preventDefault(); setError(""); setLoading(true);
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+      const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
       const result = await response.json();
-      if (!response.ok) {
-        setError(result.error ?? "تعذر تسجيل الدخول.");
-        return;
-      }
-      router.replace("/");
-      router.refresh();
-    } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
-    } finally {
-      setLoading(false);
-    }
+      if (!response.ok) { setError(result.error ?? "تعذر تسجيل الدخول."); return; }
+      router.replace("/"); router.refresh();
+    } catch { setError("تعذر الاتصال بالخادم. حاول مرة أخرى."); }
+    finally { setLoading(false); }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f4f7f5] px-4 py-10" dir="rtl">
-      <section className="w-full max-w-[420px] rounded-3xl border border-[#e5ece7] bg-white p-7 shadow-[0_18px_55px_rgba(20,55,38,0.07)] sm:p-9">
-        <div className="mb-8 flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#087f5b] text-white"><BookOpen size={24}/></span>
-          <div><h1 className="text-xl font-bold tracking-tight text-[#183329]">RightBook</h1><p className="mt-1 text-xs text-[#83928a]">إدارة أعمالك بثقة</p></div>
-        </div>
-        <h2 className="text-2xl font-bold text-[#1b3027]">مرحباً بعودتك</h2>
-        <p className="mt-2 text-sm leading-6 text-[#83928a]">سجّل الدخول للوصول إلى مساحة العمل المالية الخاصة بمنشأتك.</p>
+    <main className="rb-auth" dir="rtl">
+      <section className="rb-auth-form-side"><div className="rb-auth-form-card">
+        <a href="/login" className="rb-auth-logo"><span><BookOpen size={21} /></span><b>RightBook</b></a>
+        <div className="rb-auth-heading"><span className="rb-auth-eyebrow"><ShieldCheck size={14} /> مساحة عمل آمنة</span><h1>مرحباً بعودتك</h1><p>سجّل الدخول لمتابعة حسابات منشأتك وإدارة عملياتك المالية.</p></div>
         <form className="mt-8 space-y-5" onSubmit={submit}>
-          <label className="block">
-            <span className="mb-2 block text-xs font-bold text-[#45594f]">البريد الإلكتروني</span>
-            <span className="flex items-center gap-3 rounded-xl border border-[#e3eae5] bg-[#fbfcfb] px-3.5 focus-within:border-[#087f5b]">
-              <Mail size={17} className="text-[#8b9a91]"/>
-              <input type="email" autoComplete="username" required value={email} onChange={(event)=>setEmail(event.target.value)} placeholder="name@company.com" className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#b1bbb5]" />
-            </span>
-          </label>
-          <label className="block">
-            <span className="mb-2 block text-xs font-bold text-[#45594f]">كلمة المرور</span>
-            <span className="flex items-center gap-3 rounded-xl border border-[#e3eae5] bg-[#fbfcfb] px-3.5 focus-within:border-[#087f5b]">
-              <LockKeyhole size={17} className="text-[#8b9a91]"/>
-              <input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event)=>setPassword(event.target.value)} placeholder="أدخل كلمة المرور" className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#b1bbb5]" />
-              <button type="button" aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} onClick={()=>setShowPassword(!showPassword)} className="text-[#8b9a91]">{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
-            </span>
-          </label>
-          {error && <p role="alert" className="rounded-xl border border-[#f3d8d4] bg-[#fff6f4] px-3 py-2.5 text-xs leading-5 text-[#a13e32]">{error}</p>}
-          <button type="submit" disabled={loading} className="flex h-12 w-full items-center justify-center rounded-xl bg-[#087f5b] text-sm font-bold text-white transition hover:bg-[#066b4d] disabled:cursor-not-allowed disabled:opacity-60">
-            {loading ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول"}
-          </button>
+          <label className="rb-auth-field"><span>البريد الإلكتروني</span><div><Mail size={17} /><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@company.com" /></div></label>
+          <label className="rb-auth-field"><span>كلمة المرور</span><div><LockKeyhole size={17} /><input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="أدخل كلمة المرور" /><button type="button" aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div></label>
+          {error && <p role="alert" className="rb-auth-error">{error}</p>}
+          <button type="submit" disabled={loading} className="rb-auth-submit">{loading ? "جارٍ تسجيل الدخول..." : <>تسجيل الدخول <ArrowLeft size={16} /></>}</button>
         </form>
-        <p className="mt-7 text-center text-[11px] leading-6 text-[#98a49d]">ليس لديك حساب؟ تواصل مع مسؤول المنشأة لإنشاء حسابك.</p>
-      </section>
+        <p className="rb-auth-footnote">ليس لديك حساب؟ تواصل مع مسؤول المنشأة لإنشاء حسابك.</p>
+      </div></section>
+      <aside className="rb-auth-brand"><div className="rb-auth-brand-pattern" /><div className="rb-auth-brand-content"><span className="rb-auth-brand-mark"><BookOpen size={27} /></span><p className="rb-auth-brand-kicker">RIGHTBOOK · BUSINESS FINANCE</p><h2>كل أرقامك،<br />في صورة أوضح.</h2><p className="rb-auth-brand-copy">من الفواتير والتحصيل إلى التقارير والقيود المحاسبية، مساحة واحدة تمنحك رؤية متكاملة لأعمالك.</p><div className="rb-auth-brand-points"><span><i /> محاسبة دقيقة ومنظمة</span><span><i /> متابعة واضحة للتدفقات المالية</span><span><i /> صلاحيات آمنة لفريقك</span></div></div><div className="rb-auth-brand-footer"><span>RightBook © 2027</span><span>إدارة أعمالك بثقة</span></div></aside>
     </main>
   );
 }
