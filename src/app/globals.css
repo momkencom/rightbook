@@ -124,3 +124,17 @@ button { cursor: pointer; }
 .rb-content main > div > header h1 { color: #1d2b23; letter-spacing: -.035em; }
 .rb-content main > div > header p { line-height: 1.7; }
 .rb-content main > div > section { scroll-margin-top: 82px; }
+
+.rb-content :where(button, a, input, select, textarea):focus-visible { outline: 2px solid #0b8a63; outline-offset: 2px; }
+.rb-content table tbody tr { transition: background-color .12s ease; }
+.rb-content table tbody tr:hover { background: #fbfcfb; }
+.rb-content table thead th { white-space: nowrap; }
+.rb-content :where(input, select, textarea) { color: #26352d; }
+.rb-content :where(input, select, textarea)::placeholder { color: #a2aba5; }
+
+.rb-content :where(button, a, input, select, textarea):focus-visible { outline: 2px solid #0b8a63; outline-offset: 2px; }
+.rb-content table tbody tr { transition: background-color .12s ease; }
+.rb-content table tbody tr:hover { background: #fbfcfb; }
+.rb-content table thead th { white-space: nowrap; }
+.rb-content :where(input, select, textarea) { color: #26352d; }
+.rb-content :where(input, select, textarea)::placeholder { color: #a2aba5; }

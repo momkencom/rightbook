@@ -176,7 +176,7 @@ export function MasterDataScreen({ kind }: Props) {
           </div>
         </header>
 
-        <section className="mb-6 rounded-2xl border border-[#e5ece7] bg-white p-5 sm:p-6">
+        <section className="mb-6 rb-panel p-5 sm:p-6">
           <div className="mb-5 flex items-center gap-2"><span className="rounded-lg bg-[#eaf6f0] p-2 text-[#087f5b]"><Plus size={17}/></span><h2 className="font-bold">إضافة {config.singular} جديد</h2></div>
           <form onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs font-semibold text-[#52635a]">الرمز<input required value={code} onChange={(event)=>setCode(event.target.value)} placeholder="CUS-001" className="mt-2 h-11 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm font-normal outline-none focus:border-[#087f5b]"/></label>
@@ -187,7 +187,7 @@ export function MasterDataScreen({ kind }: Props) {
           </form>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-[#e5ece7] bg-white">
+        <section className="overflow-hidden rb-panel">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1ee] p-5">
             <div><h2 className="font-bold">قائمة {config.title}</h2><p className="mt-1 text-xs text-[#89958f]">{rows.length} سجل</p></div>
             <div className="flex items-center gap-2">

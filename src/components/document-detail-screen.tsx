@@ -183,9 +183,9 @@ export function DocumentDetailScreen({ kind, documentId }: { kind: Kind; documen
           <label className="flex items-center gap-2 text-xs text-[#65756d]">الشركة<select value={companyId} onChange={(event) => setCompanyId(event.target.value)} className="h-10 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
         </header>
         {error && <p role="alert" className="mb-4 rounded-xl bg-[#fff4f1] p-3 text-xs text-[#a13e32]">{error}</p>}
-        {!detail ? <section className="rounded-2xl border border-[#e5ece7] bg-white p-8 text-center text-sm text-[#89958f]">تعذر العثور على المستند في الشركة المحددة.</section> : (
+        {!detail ? <section className="rb-panel p-8 text-center text-sm text-[#89958f]">تعذر العثور على المستند في الشركة المحددة.</section> : (
           <form onSubmit={save} className="space-y-5">
-            <section className="rounded-2xl border border-[#e5ece7] bg-white p-5 sm:p-7">
+            <section className="rb-panel p-5 sm:p-7">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div><h2 className="text-lg font-bold">{documentNumber || "—"}</h2><p className="mt-1 text-xs text-[#89958f]">{kind === "invoice" ? detail.customerName : detail.vendorName} · {detail.status}</p></div>
                 {editable && !editing && <button type="button" onClick={() => setEditing(true)} className="h-10 rounded-xl bg-[#087f5b] px-4 text-xs font-bold text-white">تعديل المسودة</button>}
@@ -202,7 +202,7 @@ export function DocumentDetailScreen({ kind, documentId }: { kind: Kind; documen
                 <label className="text-xs font-semibold text-[#52635a] sm:col-span-2 lg:col-span-2">ملاحظات<textarea disabled={!editing} value={memo} onChange={(event) => setMemo(event.target.value)} rows={2} className="mt-2 w-full rounded-xl border border-[#e1e9e4] p-3 text-sm disabled:bg-[#f8faf9]"/></label>
               </div>
             </section>
-            <section className="overflow-hidden rounded-2xl border border-[#e5ece7] bg-white">
+            <section className="overflow-hidden rb-panel">
               <div className="flex items-center justify-between border-b border-[#edf1ee] p-5"><h2 className="font-bold">بنود المستند</h2>{editing && <button type="button" onClick={() => setLines((current) => [...current, { description: "", quantity: "1.0000", unitPrice: "0.0000", itemId: "", taxCodeId: "" }])} className="text-xs font-bold text-[#087f5b]">+ إضافة بند</button>}</div>
               <div className="space-y-4 p-5">
                 {lines.map((line, index) => <div key={index} className="grid grid-cols-1 gap-3 rounded-xl border border-[#edf1ee] p-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -215,7 +215,7 @@ export function DocumentDetailScreen({ kind, documentId }: { kind: Kind; documen
                 </div>)}
               </div>
             </section>
-            <section className="rounded-2xl border border-[#e5ece7] bg-white p-5">
+            <section className="rb-panel p-5">
               <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4"><div><p className="text-xs text-[#89958f]">الإجمالي الحالي</p><p className="mt-1 font-bold">{detail.total} {detail.currency}</p></div><div><p className="text-xs text-[#89958f]">المسدد</p><p className="mt-1 font-bold">{detail.amountPaid} {detail.currency}</p></div><div><p className="text-xs text-[#89958f]">عدد البنود</p><p className="mt-1 font-bold">{lines.length}</p></div><div><p className="text-xs text-[#89958f]">احتساب الإجمالي</p><p className="mt-1 font-bold">يُحدّث عند الحفظ</p></div></div>
             </section>
           </form>

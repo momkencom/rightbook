@@ -193,7 +193,7 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
           <div><p className="mb-1 text-xs text-[#89958f]">المبيعات والمشتريات</p><h1 className="text-2xl font-bold">{view.title}</h1><p className="mt-2 text-sm text-[#7b8982]">متابعة المستندات وحالات السداد للشركة المحددة.</p><a href={kind==="invoices"?"/payments/receipts":"/payments/vendor"} className="mt-3 inline-flex text-xs font-bold text-[#087f5b]">{kind==="invoices"?"إدارة سندات القبض ←":"إدارة سندات الصرف ←"}</a></div>
           <label className="flex items-center gap-2 text-xs text-[#65756d]">الشركة<select value={companyId} onChange={(event)=>{setLoading(true);setCompanyId(event.target.value);}} className="h-10 min-w-44 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm outline-none focus:border-[#087f5b]">{companies.map((company)=><option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
         </header>
-        {showCreate && <section className="mb-6 rounded-2xl border border-[#e5ece7] bg-white p-5">
+        {showCreate && <section className="mb-6 rb-panel p-5">
           <div className="mb-4 flex items-center justify-between"><h2 className="font-bold">إنشاء مسودة {kind === "invoices" ? "فاتورة مبيعات" : "فاتورة مشتريات"}</h2><button type="button" onClick={()=>setShowCreate(false)} className="text-xs text-[#89958f]">إغلاق</button></div>
           <form onSubmit={createDraft} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs font-semibold text-[#52635a]">رقم المستند<input required value={documentNumber} onChange={(event)=>setDocumentNumber(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-[#e1e9e4] px-3 text-sm outline-none focus:border-[#087f5b]"/></label>
@@ -207,7 +207,7 @@ export function DocumentListScreen({ kind }: { kind: "invoices" | "bills" }) {
             <div className="flex items-end sm:col-span-2 lg:col-span-4"><button disabled={saving || !parties.length || !masterData.items.length} className="h-11 rounded-xl bg-[#087f5b] px-6 text-sm font-bold text-white disabled:opacity-50">{saving ? "جارٍ الحفظ..." : "حفظ كمسودة"}</button></div>
           </form>
         </section>}
-        <section className="overflow-hidden rounded-2xl border border-[#e5ece7] bg-white">
+        <section className="overflow-hidden rb-panel">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1ee] p-5">
             <div><h2 className="font-bold">كل المستندات</h2><p className="mt-1 text-xs text-[#89958f]">{rows.length} مستند</p></div>
             <div className="flex items-center gap-2"><button onClick={()=>setShowCreate(!showCreate)} className="flex h-10 items-center gap-2 rounded-xl bg-[#087f5b] px-3 text-xs font-bold text-white"><Plus size={15}/> مسودة جديدة</button><div className="flex h-10 items-center gap-2 rounded-xl border border-[#e1e9e4] px-3"><Search size={15} className="text-[#89958f]"/><input value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="بحث بالرقم أو الاسم" className="w-40 bg-transparent text-xs outline-none sm:w-52"/></div><button onClick={()=>void load()} aria-label="تحديث" className="rounded-xl border border-[#e1e9e4] p-2.5 text-[#65756d]"><RefreshCw size={15}/></button></div>
