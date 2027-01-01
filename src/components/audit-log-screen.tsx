@@ -43,9 +43,9 @@ export function AuditLogScreen(){
     return ()=>{active=false;};
   },[companyId,entityType,offset]);
 
-  return <main dir="rtl" className="min-h-screen bg-[#f5f7f8] px-4 py-6 text-[#15231f] sm:px-7 lg:px-10">
-    <div className="mx-auto max-w-6xl">
-      <header className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-1 text-xs text-[#89958f]">الرقابة والحوكمة</p><h1 className="text-2xl font-bold">سجل التدقيق</h1><p className="mt-2 text-sm text-[#7b8982]">سجل زمني للعمليات والتغييرات المنفذة على بيانات الشركة.</p></div>
+  return <main dir="rtl" className="rb-screen rb-screen min-h-screen bg-[#f5f7f8] px-4 py-6 text-[#15231f] sm:px-7 lg:px-10">
+    <div className="rb-screen-inner rb-screen-inner mx-auto max-w-6xl">
+      <header className="rb-page-heading rb-page-heading mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-1 text-xs text-[#89958f]">الرقابة والحوكمة</p><h1 className="text-2xl font-bold">سجل التدقيق</h1><p className="mt-2 text-sm text-[#7b8982]">سجل زمني للعمليات والتغييرات المنفذة على بيانات الشركة.</p></div>
         <div className="flex flex-wrap gap-2"><label className="grid gap-1 text-xs text-[#65756d]">الشركة<select value={companyId} onChange={e=>{setLoading(true);setError("");setOffset(0);setCompanyId(e.target.value);}} className="h-10 min-w-40 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm">{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="grid gap-1 text-xs text-[#65756d]">نوع العملية<select value={entityType} onChange={e=>{setLoading(true);setError("");setOffset(0);setEntityType(e.target.value);}} className="h-10 min-w-40 rounded-xl border border-[#e1e9e4] bg-white px-3 text-sm"><option value="">جميع العمليات</option>{Object.entries(entityLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></div>
       </header>
       {error&&<p role="alert" className="mb-4 rounded-xl bg-[#fff4f1] p-3 text-xs text-[#a13e32]">{error}</p>}

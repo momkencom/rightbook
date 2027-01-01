@@ -85,8 +85,8 @@ export function PartyStatementScreen({ kind }: Props) {
   const money = (value: string) => Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
   return (
-    <main className="min-h-screen bg-[#f5f7f8] px-4 py-6 text-[#15231f] sm:px-7 lg:px-10" dir="rtl">
-      <div className="mx-auto max-w-6xl">
+    <main className="rb-screen rb-screen min-h-screen bg-[#f5f7f8] px-4 py-6 text-[#15231f] sm:px-7 lg:px-10" dir="rtl">
+      <div className="rb-screen-inner rb-screen-inner mx-auto max-w-6xl">
         <header className="mb-7"><p className="mb-1 text-xs text-[#89958f]">المبيعات والمشتريات</p><h1 className="text-2xl font-bold">{title}</h1><p className="mt-2 text-sm text-[#7b8982]">حركة الحساب والرصيد الافتتاحي والختامي حسب العملة والفترة المحددة.</p></header>
         <section className="mb-6 rb-panel p-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
