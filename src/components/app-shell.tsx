@@ -68,6 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="rb-shell" dir="rtl">
+      <a className="rb-skip-link" href="#rb-main-content">تجاوز إلى المحتوى الرئيسي</a>
       {mobileOpen && <button type="button" aria-label="إغلاق القائمة" className="rb-overlay" onClick={() => setMobileOpen(false)} />}
       <aside className={`rb-sidebar ${mobileOpen ? "is-open" : ""}`} aria-label="التنقل الرئيسي">
         <Link href="/" className="rb-brand" onClick={() => setMobileOpen(false)}>
@@ -75,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="min-w-0"><strong>RightBook</strong><small>منصة الإدارة المالية</small></span>
         </Link>
         <div className="rb-workspace"><span className="rb-workspace-icon"><Building2 size={17} /></span><span><b>المؤسسة الحالية</b><small>مساحة العمل الرئيسية</small></span><ChevronDown size={15} /></div>
-        <nav className="rb-nav">
+        <nav id="rb-primary-navigation" className="rb-nav">
           {groups.map((group) => <section className="rb-nav-group" key={group.label}>
             <h2>{group.label}</h2>
             {group.items.map(({ label, href, icon: Icon }) => {
@@ -90,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="rb-main">
         <header className="rb-topbar">
-          <div className="rb-topbar-leading"><button type="button" className="rb-menu-button" aria-label="فتح القائمة" onClick={() => setMobileOpen(true)}><Menu size={20} /></button><div className="rb-breadcrumb"><span>RightBook</span><b>/</b><strong>{active?.label ?? "نظرة عامة"}</strong></div></div>
+          <div className="rb-topbar-leading"><button type="button" className="rb-menu-button" aria-label="فتح القائمة" aria-controls="rb-primary-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}><Menu size={20} /></button><div className="rb-breadcrumb"><span>RightBook</span><b>/</b><strong>{active?.label ?? "نظرة عامة"}</strong></div></div>
           <div className="rb-topbar-actions">
             <div className="rb-search-wrap"><Search size={16} /><input aria-label="البحث في القوائم" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث في القوائم..." />{search && <div className="rb-search-results">{matches.length ? matches.map((item) => <Link key={item.href} href={item.href} onClick={() => setSearch("")}><item.icon size={15} />{item.label}</Link>) : <span>لا توجد نتائج</span>}</div>}</div>
             <span className="rb-topbar-divider" />
@@ -98,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <LogoutButton />
           </div>
         </header>
-        <div className="rb-content">{children}</div>
+        <div id="rb-main-content" className="rb-content" tabIndex={-1}>{children}</div>
         <footer className="rb-footer"><span>RightBook © 2027</span><span>إدارة أعمالك بثقة ووضوح</span></footer>
       </div>
     </div>
